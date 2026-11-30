@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prozessablauf Rolloutportfolio</title>
+<!--
+  Prozessfolie als Webseite im Design der Vorlage „Synchronisation Rollout“
+  (resources/powerpoint/synchronisation-rollout-vorlage.pptx).
+  Schriften: Die Sparkassen-Schriften werden genutzt, wenn sie auf dem Rechner
+  installiert sind; sonst greift eine Systemschrift. Die Schriftdateien liegen
+  bewusst nicht bei.
+-->
+<style>
+  :root {
+    /* Farben aus dem Theme der Vorlage */
+    --rot: #EE0000;
+    --rot-hell: #FDE5E5;
+    --gelb: #FFC900;
+    --orange: #FF8F00;
+    --lila: #9B348E;
+    --blau: #2C57D2;
+    --cyan: #00ACD3;
+    --gruen: #009864;
+    --text: #000000;
+    --text-2: #444444;
+    --text-3: #666666;
+    --linie: #D9D9D9;
+    --flaeche: #F0F0F0;
+    --weiss: #FFFFFF;
+    --schrift: "Sparkasse Rg", "Sparkasse", system-ui, "Segoe UI", Arial, sans-serif;
+    --schrift-kopf: "Sparkasse Head", "Sparkasse Rg", system-ui, "Segoe UI", Arial, sans-serif;
+    --schrift-lt: "Sparkasse Lt", "Sparkasse Rg", system-ui, "Segoe UI", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--flaeche);
+    color: var(--text);
+    font-family: var(--schrift);
+    font-size: 12.5px;
+    line-height: 1.3;
+  }
+
+  /* ---------- Folienrahmen ---------- */
+  .folie {
+    display: grid;
+    grid-template-columns: 44px 1fr;
+    max-width: 1600px;
+    min-height: 100vh;
+    margin: 0 auto;
+    background: var(--weiss);
+  }
+  @media (min-width: 1200px) {
+    body { padding: 24px; }
+    .folie { min-height: 0; box-shadow: 0 2px 12px rgba(0,0,0,.12); }
+  }
+  .rand {
+    background: var(--rot);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 18px;
+  }
+  .rand svg { width: 18px; height: auto; }
+  .rand .verband {
+    margin-top: auto;
+    margin-bottom: auto;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    color: var(--weiss);
+    font-size: 8px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+  }
+  .inhalt {
+    padding: 28px 36px 18px 40px;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  /* ---------- Kopf ---------- */
+  h1 {
+    margin: 0;
+    color: var(--rot);
+    font-family: var(--schrift-kopf);
+    font-weight: 400;
+    font-size: 30px;
+    line-height: 1.1;
+  }
+  .unter {
+    margin: 4px 0 0;
+    color: var(--rot);
+    font-size: 17px;
+  }
+
+  /* ---------- Zeitstrahl mit Schwimmbahnen ---------- */
+  .ablauf {
+    --spalten: 132px 1fr 1.15fr .3fr 1.15fr 1.25fr 1.1fr 1.1fr;
+    margin-top: 18px;
+    flex: 1;
+    display: grid;
+    grid-template-columns: var(--spalten);
+    grid-template-rows: auto auto repeat(4, auto) ;
+    column-gap: 8px;
+    row-gap: 0;
+    position: relative;
+  }
+  .phase {
+    grid-row: 1;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    padding: 0 0 4px 2px;
+    border-bottom: 3px solid;
+    align-self: end;
+  }
+  .phase.a { grid-column: 2 / 7; color: var(--rot); border-color: var(--rot); }
+  .phase.b { grid-column: 7 / 9; color: var(--blau); border-color: var(--blau); }
+
+  .zeit {
+    grid-row: 2;
+    position: relative;
+    padding: 10px 2px 8px;
+    font-size: 12px;
+    color: var(--text-2);
+    border-bottom: 1px solid var(--linie);
+  }
+  .zeit b { display: block; color: var(--text); font-size: 13px; }
+  .zeit::before {               /* Punkt auf dem Zeitstrahl */
+    content: "";
+    position: absolute;
+    top: -6px; left: 2px;
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    background: var(--weiss);
+    border: 2px solid var(--text-3);
+  }
+  .zeit.pause { color: var(--text-3); }
+  .zeit.pause::before { display: none; }
+
+  .bahn {
+    grid-column: 1;
+    padding: 10px 8px 10px 0;
+    border-bottom: 1px solid var(--linie);
+    font-size: 12px;
+    color: var(--text-2);
+  }
+  .bahn b { display: block; font-size: 13px; color: var(--text); }
+  .bahn i { font-style: normal; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+
+  .zelle { border-bottom: 1px solid var(--linie); }
+  .pausefeld {
+    grid-column: 5;
+    grid-row: 3 / 7;
+    background: repeating-linear-gradient(135deg, #F4F4F4 0 6px, #FBFBFB 6px 12px);
+    border-left: 1px dashed var(--linie);
+    border-right: 1px dashed var(--linie);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .pausefeld span {
+    writing-mode: vertical-rl; transform: rotate(180deg);
+    color: var(--text-3); font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
+  }
+
+  .karte {
+    margin: 8px 0;
+    background: var(--weiss);
+    border: 1px solid var(--linie);
+    border-top: 4px solid var(--farbe);
+    padding: 8px 9px 9px;
+    align-self: start;
+    position: relative;
+    z-index: 1;
+  }
+  .karte h2 {
+    margin: 0 0 6px;
+    font-size: 13.5px;
+    font-family: var(--schrift-kopf);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .nr {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 19px; height: 19px; margin-right: 5px;
+    border-radius: 50%;
+    background: var(--farbe); color: var(--weiss);
+    font-size: 11px; font-weight: 700; vertical-align: 1px;
+  }
+  .karte .rolle { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-3); margin: 4px 0 1px; }
+  .karte ul { margin: 0; padding-left: 14px; }
+  .karte li { margin: 1px 0; }
+  .karte li::marker { color: var(--farbe); }
+  .karte .frist { margin-top: 6px; font-size: 11.5px; color: var(--text-2); }
+  .karte .frist b { color: var(--text); }
+
+  .rm   { --farbe: var(--rot); }
+  .vdl  { --farbe: var(--orange); }
+  .tpl  { --farbe: var(--blau); }
+  .rv   { --farbe: var(--gruen); }
+
+  /* Meilensteine */
+  .meilenstein {
+    margin: 8px 0;
+    align-self: start;
+    background: var(--farbe);
+    color: var(--weiss);
+    padding: 9px 10px;
+    position: relative;
+  }
+  .meilenstein .raute {
+    display: inline-block; width: 10px; height: 10px; background: var(--weiss);
+    transform: rotate(45deg); margin-right: 7px; vertical-align: 1px;
+  }
+  .meilenstein b { font-size: 14px; }
+  .meilenstein p { margin: 4px 0 0; font-size: 12px; }
+
+  /* ---------- Fuß ---------- */
+  .hinweise {
+    margin-top: 12px;
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 14px;
+    font-size: 12px;
+    color: var(--text-2);
+  }
+  .hinweise div { border-left: 3px solid var(--gelb); padding: 2px 0 2px 9px; }
+  .hinweise b { color: var(--text); }
+  .fuss {
+    margin-top: 10px;
+    display: flex; justify-content: space-between;
+    font-size: 10.5px; color: var(--text-3);
+    border-top: 1px solid var(--rot);
+    padding-top: 5px;
+  }
+
+  /* ---------- Schmale Bildschirme: Ablauf untereinander ---------- */
+  @media (max-width: 1199px) {
+    .folie { grid-template-columns: 1fr; }
+    .rand { flex-direction: row; justify-content: space-between; padding: 12px 16px; }
+    .rand .verband { writing-mode: horizontal-tb; transform: none; margin: 0; }
+    .inhalt { padding: 20px 16px; }
+    h1 { font-size: 24px; }
+    .unter { font-size: 15px; }
+    .ablauf { display: flex; flex-direction: column; gap: 10px; }
+    .zeit, .bahn, .zelle, .pausefeld, .phase.b { display: none; }
+    .phase.a { display: block; }
+    .karte, .meilenstein { margin: 0; align-self: stretch; }
+    .karte[data-zeit]::before, .meilenstein[data-zeit]::before {
+      content: attr(data-zeit);
+      display: block; font-size: 11.5px; color: var(--text-3); margin-bottom: 3px;
+    }
+    .meilenstein[data-zeit]::before { color: var(--weiss); opacity: .85; }
+    .trenner-b { display: block !important; color: var(--blau); border-color: var(--blau) !important; margin-top: 8px; }
+    .hinweise { grid-template-columns: 1fr; }
+    .fuss { flex-direction: column; gap: 3px; }
+  }
+  .trenner-b { display: none; }
+
+  @media print {
+    @page { size: A4 landscape; margin: 0; }
+    body { background: var(--weiss); padding: 0; }
+    .folie { box-shadow: none; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<main class="folie">
+  <aside class="rand" aria-hidden="true">
+    <svg viewBox="0 0 56.7 73.7" xmlns="http://www.w3.org/2000/svg"><path d="M0.7 67.9C1.2 69 1.9 70 2.7 70.9 3.6 71.8 4.6 72.4 5.7 72.9 6.8 73.4 8.1 73.6 9.4 73.6L47.3 73.6C48.6 73.6 49.8 73.4 51 72.9 52.2 72.4 53.2 71.7 54 70.9 54.8 70 55.5 69 56 67.9 56.5 66.8 56.7 65.5 56.7 64.2L56.7 43.4 13.2 43.4 13.2 37.7 56.7 37.7 56.7 34C56.7 32.7 56.5 31.5 56 30.3 55.5 29.2 54.8 28.2 54 27.3 53.2 26.4 52.2 25.8 51 25.3 49.8 24.8 48.6 24.6 47.3 24.6L9.4 24.6C8.1 24.6 6.9 24.8 5.7 25.3 4.6 25.8 3.6 26.5 2.7 27.3 1.8 28.2 1.2 29.2 0.7 30.3 0.2 31.4 0 32.7 0 34L0 54.8 43.4 54.8 43.4 60.5 0 60.5 0 64.3C0 65.5 0.2 66.7 0.7 67.9" fill="#FFFFFF"/><path d="M19.6 13.1C20.1 14.2 20.8 15.2 21.6 16.1 22.4 17 23.4 17.6 24.6 18.1 25.8 18.6 27 18.8 28.3 18.8 29.6 18.8 30.8 18.6 32 18.1 33.1 17.6 34.1 16.9 35 16.1 35.9 15.2 36.5 14.2 37 13.1 37.5 12 37.7 10.7 37.7 9.4 37.7 8.1 37.5 6.9 37 5.8 36.5 4.7 35.8 3.7 35 2.8 34.1 1.9 33.1 1.3 32 0.8 30.8 0.3 29.6 0 28.3 0 27 0 25.8 0.2 24.6 0.7 23.4 1.2 22.4 1.9 21.6 2.7 20.8 3.6 20.1 4.6 19.6 5.7 19.1 6.8 18.8 8.1 18.8 9.4 18.8 10.7 19.1 12 19.6 13.1" fill="#FFFFFF"/></svg>
+    <span class="verband">Deutscher Sparkassen- und Giroverband</span>
+  </aside>
+
+  <section class="inhalt">
+    <h1>Prozessablauf Rolloutportfolio und Umsetzungsschwerpunkte</h1>
+    <p class="unter">Wer liefert welche Daten wann – Start Mitte Dezember 2026, Portfolio fertig Ende Januar 2027</p>
+
+    <div class="ablauf">
+      <!-- Zeile 1: Phasen -->
+      <div class="phase a">Phase A · Rolloutportfolio für den Rolloutreport</div>
+      <div class="phase b">Phase B · Schwerpunkte 2028</div>
+
+      <!-- Zeile 2: Zeitstrahl -->
+      <div class="zeit" style="grid-column:2"><b>bis 11.12.</b>Vorbereitung</div>
+      <div class="zeit" style="grid-column:3"><b>14.–23.12.</b>KW 51–52</div>
+      <div class="zeit pause" style="grid-column:4"><b>&nbsp;</b>&nbsp;</div>
+      <div class="zeit" style="grid-column:5"><b>4.–15.1.</b>KW 1–2</div>
+      <div class="zeit" style="grid-column:6"><b>18.–29.1.</b>KW 3–4</div>
+      <div class="zeit" style="grid-column:7"><b>Feb.–Mai 2027</b>Termine offen</div>
+      <div class="zeit" style="grid-column:8"><b>Mitte 2027</b>Festlegung</div>
+
+      <!-- Bahnbeschriftungen -->
+      <div class="bahn" style="grid-row:3"><b><i style="background:var(--rot)"></i>Rolloutmanagement</b>DSGV</div>
+      <div class="bahn" style="grid-row:4"><b><i style="background:var(--orange)"></i>Verbund&shy;dienstleister</b>FI, DSV, S-Rating …</div>
+      <div class="bahn" style="grid-row:5"><b><i style="background:var(--blau)"></i>TPL / PL</b>alle Projekte</div>
+      <div class="bahn" style="grid-row:6"><b><i style="background:var(--gruen)"></i>Regionalverbände</b>12 RV</div>
+
+      <!-- Hintergrundlinien der Bahnen -->
+      <div class="zelle" style="grid-column:2 / 9;grid-row:3"></div>
+      <div class="zelle" style="grid-column:2 / 9;grid-row:4"></div>
+      <div class="zelle" style="grid-column:2 / 9;grid-row:5"></div>
+      <div class="zelle" style="grid-column:2 / 9;grid-row:6"></div>
+      <div class="pausefeld" style="grid-column:4"><span>Weihnachtspause 24.12.–3.1.</span></div>
+
+      <!-- ① Portfolio fortschreiben -->
+      <article class="karte rm" style="grid-column:2;grid-row:3" data-zeit="bis 11.12.2026 · Rolloutmanagement">
+        <h2><span class="nr">1</span>Portfolio fortschreiben</h2>
+        <ul>
+          <li>neue Projekte anlegen</li>
+          <li>mehrjährige fortschreiben</li>
+          <li>beendete abschließen</li>
+        </ul>
+      </article>
+
+      <!-- ② Kataloge -->
+      <article class="karte vdl" style="grid-column:3;grid-row:4" data-zeit="14.–23.12.2026 · Verbunddienstleister">
+        <h2><span class="nr">2</span>Leistungskataloge abfragen und abstimmen</h2>
+        <div class="rolle">bekommen</div>
+        <ul><li>bisherigen Katalog</li></ul>
+        <div class="rolle">liefern</div>
+        <ul><li>Leistungen mit Beschreibung, Klasse, Termin relevant</li></ul>
+        <div class="frist">FI und DSV: Katalog mit DSGV <b>abstimmen</b></div>
+      </article>
+
+      <!-- ③ Portfolio ergänzen -->
+      <article class="karte vdl" style="grid-column:5;grid-row:4" data-zeit="4.–15.1.2027 · Verbunddienstleister">
+        <h2><span class="nr">3</span>Portfolio ergänzen</h2>
+        <div class="rolle">bekommen</div>
+        <ul><li>Projektportfolio + abgestimmte Kataloge</li></ul>
+        <div class="rolle">liefern je Projekt</div>
+        <ul>
+          <li>eigene Rolloutobjekte mit VDL-Klasse</li>
+          <li>Leistungen aus eigenem Katalog</li>
+          <li>Rolloutplanung (Zeitraum)</li>
+        </ul>
+      </article>
+
+      <!-- ④ TPL/PL -->
+      <article class="karte tpl" style="grid-column:6;grid-row:5" data-zeit="18.–29.1.2027 · TPL / PL">
+        <h2><span class="nr">4</span>Leistungen je Rolloutobjekt festlegen</h2>
+        <div class="rolle">bekommen</div>
+        <ul><li>Projekt mit Rolloutobjekten und VDL-Leistungen</li></ul>
+        <div class="rolle">liefern</div>
+        <ul>
+          <li>Rolloutobjekte: Zeitraum, Klasse Bankfachlich</li>
+          <li><b>zentrale</b> Leistungen (Projekt)</li>
+          <li><b>regional</b> umzusetzende Leistungen</li>
+        </ul>
+      </article>
+
+      <!-- Meilenstein Portfolio -->
+      <div class="meilenstein rm" style="grid-column:6;grid-row:3">
+        <b><span class="raute"></span>29.01.2027 Portfolio fertig</b>
+        <p>Grundlage für den Rolloutreport</p>
+      </div>
+
+      <div class="phase b trenner-b">Phase B · Schwerpunkte 2028</div>
+
+      <!-- ⑤ RV -->
+      <article class="karte rv" style="grid-column:7 / 9;grid-row:6" data-zeit="Feb.–Mai 2027 · Regionalverbände">
+        <h2><span class="nr">5</span>Schwerpunkte wählen und Unterstützung zusagen</h2>
+        <div class="rolle">bekommen</div>
+        <ul>
+          <li>alle 2028 aktiven Rolloutobjekte (neu und fortgeführt) mit ihren regional umzusetzenden Leistungen</li>
+          <li>Vorjahresangaben als Vorschlag</li>
+        </ul>
+        <div class="rolle">liefern gleichzeitig</div>
+        <ul>
+          <li>Auswahl der Schwerpunkte</li>
+          <li>Bereitstellung (selbst, anderer RV, extern, keine), Termin, Ansprechpartner</li>
+        </ul>
+      </article>
+
+      <!-- ⑥ Festlegung -->
+      <div class="meilenstein rm" style="grid-column:8;grid-row:3" data-zeit="Mitte 2027 · Rolloutmanagement">
+        <b><span class="raute"></span><span class="nr" style="background:#fff;color:var(--rot)">6</span>Festlegung</b>
+        <p>Umsetzungsschwerpunkte 2028 mit regionaler Unterstützung</p>
+      </div>
+    </div>
+
+    <div class="hinweise">
+      <div><b>Mehrjährige Projekte:</b> Laufende Rolloutobjekte werden fortgeschrieben, nicht neu erfasst. VDL und TPL/PL prüfen sie nur und ergänzen neue Objekte. Die Regionalverbände entscheiden jedes Jahr über alle im Zieljahr aktiven Rolloutobjekte.</div>
+      <div><b>Reihenfolge:</b> Kataloge → Rolloutobjekte und VDL-Leistungen → zentrale und regionale Leistungen durch TPL/PL → Auswahl durch die RV. Jeder Schritt baut auf den Daten des vorigen auf.</div>
+    </div>
+
+    <footer class="fuss">
+      <span>Synchronisation Rollout | Prozessablauf Rolloutportfolio und Schwerpunkte | Entwurf, Stand 30.11.2026</span>
+      <span>Termine ab Februar 2027 noch offen</span>
+    </footer>
+  </section>
+</main>
+</body>
+</html>
