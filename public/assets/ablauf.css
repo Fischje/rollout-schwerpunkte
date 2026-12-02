@@ -144,8 +144,8 @@
 /* Übergaben: Pfeile zwischen den Karten und Zeilen auf der Karte */
 .ablauf-pfeile { position: absolute; top: 0; left: 0; z-index: 0; pointer-events: none; overflow: visible; }
 .ablauf-pfeile path { pointer-events: stroke; }
-.ablauf-uebergaben { list-style: none; padding-left: 0 !important; margin: 0; }
-.ablauf-uebergaben li { display: flex; align-items: baseline; gap: 4px; }
+.ablauf-uebergabe-text { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+.ablauf-karte li.ablauf-uebergabe { list-style: none; margin-left: -15px; display: flex; align-items: baseline; gap: 4px; }
 .ablauf-uebergabe-art { font-weight: 700; width: 12px; flex: none; color: var(--ablauf-text-2); }
 .ablauf-nr-klein { min-width: 16px; height: 16px; font-size: 10px; margin-right: 2px; flex: none; }
 .ablauf-chip-pfeile { padding-left: 11px; }

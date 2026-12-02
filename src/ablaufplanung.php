@@ -32,13 +32,13 @@ function ablauf_default_plan(): array {
     // Übergaben zwischen den Schritten: [Ziel, liefert (delivers) oder stimmt ab (aligns), Text]
     $flows = [
         'portfolio' => [['bankfachlich', 'delivers', 'bestätigtes Portfolio'], ['et3', 'delivers', 'bestätigtes Portfolio']],
-        'bankfachlich' => [['auswahl', 'delivers', 'Rolloutobjekte mit Klasse A–D'], ['roo-liste', 'delivers', 'endgültige Rolloutobjekte']],
+        'bankfachlich' => [['auswahl', 'delivers', 'endgültige Rolloutobjekte mit Zeitraum und Klasse A–D'], ['roo-liste', 'delivers', 'endgültige Rolloutobjekte']],
         'et3' => [['fi-planung', 'delivers', 'ET3']],
         'auswahl' => [['fi-leistungen', 'delivers', 'Schwerpunkte'], ['tpl-leistungen', 'delivers', 'Schwerpunkte']],
         'roo-liste' => [['fi-klassen', 'delivers', 'Liste aller Rolloutobjekte']],
-        'fi-klassen' => [['fi-leistungen', 'delivers', 'FI-Klasse 1–3'], ['tpl-leistungen', 'delivers', 'FI-Klasse 1–3 je Rolloutobjekt']],
+        'fi-klassen' => [['fi-leistungen', 'delivers', 'FI-Klasse 1–3 je Rolloutobjekt'], ['tpl-leistungen', 'delivers', 'FI-Klasse 1–3 je Rolloutobjekt']],
         'fi-leistungen' => [['tpl-leistungen', 'aligns', 'Unterstützungsleistungen der FI']],
-        'tpl-leistungen' => [['rv-bereitstellung', 'delivers', 'regional umzusetzende Leistungen']],
+        'tpl-leistungen' => [['rv-bereitstellung', 'delivers', 'regional umzusetzende Leistungen der Schwerpunkte']],
     ];
     foreach ($plan['entries'] as &$entry) {
         $entry['flows'] = array_map(static fn(array $f): array => ['to' => $f[0], 'type' => $f[1], 'text' => $f[2]], $flows[$entry['id']] ?? []);
@@ -76,20 +76,20 @@ function ablauf_default_plan_entries(): array {
             ['title' => 'Annahmen', 'text' => 'Die Termine für die TPL-Abfrage der Unterstützungsleistungen und für die Bereitstellung durch die RV sind noch offen.'],
         ],
         'entries' => [
-            $step('portfolio', 'dsgv', 'report', 'Portfolio aus der Mittelfristplanung festlegen', '2026-12-01', '2026-12-15', 'Anfang–Mitte Dez.', [], ['Mittelfristplanung'], ['bestätigtes Projektportfolio']),
+            $step('portfolio', 'dsgv', 'report', 'Portfolio aus der Mittelfristplanung festlegen', '2026-12-01', '2026-12-15', 'Anfang–Mitte Dez.', [], ['Mittelfristplanung'], []),
             $milestone('portfolio-fest', 'report', 'Portfolio festgelegt', '2026-12-15', 'Mitte Dez. 2026', ['Projektportfolio aus der Mittelfristplanung bestätigt']),
-            $step('bankfachlich', 'tpl', 'report', 'Bankfachliche Rolloutplanung', '2026-12-16', '2027-03-15', 'Mitte Dez.–Mitte März', ['2–3 Monate nach Bestätigung des Portfolios'], ['bestätigtes Portfolio'], ['endgültige Rolloutobjekte mit Zeitraum', 'bankfachliche RO-Klasse A–D (wird festgeschrieben)']),
-            $step('et3', 'tpl', 'fi', 'ET3 an die FI abgeben', '2026-12-16', '2027-03-15', 'Mitte Dez.–Mitte März', [], [], ['ET3 an die FI']),
+            $step('bankfachlich', 'tpl', 'report', 'Bankfachliche Rolloutplanung', '2026-12-16', '2027-03-15', 'Mitte Dez.–Mitte März', ['2–3 Monate nach Bestätigung des Portfolios', 'bankfachliche RO-Klasse A–D wird festgeschrieben'], [], []),
+            $step('et3', 'tpl', 'fi', 'ET3 an die FI abgeben', '2026-12-16', '2027-03-15', 'Mitte Dez.–Mitte März', [], [], []),
             $milestone('roo-fest', 'report', 'Rolloutobjekte und Klasse A–D festgeschrieben', '2027-03-15', 'Mitte März 2027', ['spätestens 3 Monate nach dem Portfolio']),
-            $step('fi-planung', 'fi', 'fi', 'Planung des FI-Rollouts', '2027-03-16', '2027-06-30', 'März–Juni 2027', [], ['ET3 der Projekte'], ['FI-Rolloutplanung']),
-            $step('auswahl', 'rv', 'schwerpunkte', 'Schwerpunkte auswählen', '2027-03-16', '2027-06-30', 'März–Juni 2027', ['ohne Planung der Unterstützungsleistungen', 'FI-Klassen liegen noch nicht vor'], ['Rolloutobjekte mit Zeitraum und Klasse A–D'], ['Auswahl der Schwerpunkte']),
+            $step('fi-planung', 'fi', 'fi', 'Planung des FI-Rollouts', '2027-03-16', '2027-06-30', 'März–Juni 2027', [], [], ['FI-Rolloutplanung']),
+            $step('auswahl', 'rv', 'schwerpunkte', 'Schwerpunkte auswählen', '2027-03-16', '2027-06-30', 'März–Juni 2027', ['ohne Planung der Unterstützungsleistungen', 'FI-Klassen liegen noch nicht vor'], [], []),
             $milestone('schwerpunkte-fest', 'schwerpunkte', 'Schwerpunkte 2028 festgelegt', '2027-06-30', 'Ende Juni 2027', []),
-            $step('roo-liste', 'dsgv', 'fi', 'Liste aller Rolloutobjekte an die FI', '2027-07-01', '2027-08-31', 'Juli–Aug. 2027', [], [], ['Liste aller Rolloutobjekte']),
-            $step('fi-klassen', 'fi', 'fi', 'VDL-Klasse 1–3 je Rolloutobjekt', '2027-07-01', '2027-08-31', 'Juli–Aug. 2027', [], ['Liste aller Rolloutobjekte'], ['FI-Klasse 1–3 je Rolloutobjekt']),
+            $step('roo-liste', 'dsgv', 'fi', 'Liste aller Rolloutobjekte an die FI', '2027-07-01', '2027-08-31', 'Juli–Aug. 2027', [], [], []),
+            $step('fi-klassen', 'fi', 'fi', 'VDL-Klasse 1–3 je Rolloutobjekt', '2027-07-01', '2027-08-31', 'Juli–Aug. 2027', [], [], []),
             $milestone('fi-klassen-fest', 'fi', 'FI-Klassen festgelegt', '2027-08-31', 'Ende Aug. 2027', []),
-            $step('fi-leistungen', 'fi', 'leistungen', 'Unterstützungsleistungen mit TPL / TP-RO abstimmen', '2027-09-01', '2027-09-30', 'ab Sept. 2027 (offen)', ['nur für die Schwerpunkte'], ['Schwerpunkte mit FI-Klasse 1–3'], ['Unterstützungsleistungen der FI je Rolloutobjekt']),
-            $step('tpl-leistungen', 'tpl', 'leistungen', 'Unterstützungsleistungen für die Schwerpunkte festlegen', '2027-09-01', '2027-09-30', 'ab Sept. 2027 (offen)', ['nur für die Schwerpunkte', 'bankfachliche Leistungen wären schon ab Juli möglich'], ['Schwerpunkte mit Klasse A–D und FI-Klasse', 'mit der FI abgestimmte Leistungen'], ['bankfachliche Leistungen (zentral/regional)', 'Leistungen der VDL']),
-            $step('rv-bereitstellung', 'rv', 'leistungen', 'Bereitstellung der regionalen Leistungen zusagen', '2027-10-01', '2027-11-30', 'ab Okt. 2027 (offen)', [], ['regional umzusetzende Leistungen der Schwerpunkte'], ['Bereitstellung (selbst, anderer RV, extern, keine), Termin, Ansprechpartner']),
+            $step('fi-leistungen', 'fi', 'leistungen', 'Unterstützungsleistungen mit TPL / TP-RO abstimmen', '2027-09-01', '2027-09-30', 'ab Sept. 2027 (offen)', ['nur für die Schwerpunkte'], [], []),
+            $step('tpl-leistungen', 'tpl', 'leistungen', 'Unterstützungsleistungen für die Schwerpunkte festlegen', '2027-09-01', '2027-09-30', 'ab Sept. 2027 (offen)', ['nur für die Schwerpunkte', 'bankfachliche Leistungen wären schon ab Juli möglich'], [], ['bankfachliche Leistungen (zentral)']),
+            $step('rv-bereitstellung', 'rv', 'leistungen', 'Bereitstellung der regionalen Leistungen zusagen', '2027-10-01', '2027-11-30', 'ab Okt. 2027 (offen)', [], [], ['Bereitstellung (selbst, anderer RV, extern, keine), Termin, Ansprechpartner']),
         ],
     ];
 }
@@ -264,8 +264,8 @@ function render_ablauf(PDO $db, array $config): void {
     <div class="col-md-4" data-for-kind="step,pause"><label class="form-label">Bis <span class="text-secondary small">(leer = ein Tag)</span></label><input type="date" class="form-control" name="end"></div>
     <div class="col-md-4"><label class="form-label">Zeitangabe <span class="text-secondary small">(optional)</span></label><input class="form-control" name="label" maxlength="60" placeholder="z. B. Mitte 2027"><div class="form-text">Ersetzt das Datum in der Zeitleiste.</div></div>
     <div class="col-12" data-for-kind="step,milestone"><label class="form-label">Beschreibung in Stichpunkten <span class="text-secondary small">(eine Zeile je Punkt)</span></label><textarea class="form-control" name="points" rows="3"></textarea></div>
-    <div class="col-md-6" data-for-kind="step"><label class="form-label">bekommen</label><textarea class="form-control" name="gets" rows="4"></textarea></div>
-    <div class="col-md-6" data-for-kind="step"><label class="form-label">liefern</label><textarea class="form-control" name="delivers" rows="4"></textarea></div>
+    <div class="col-md-6" data-for-kind="step"><label class="form-label">bekommen <span class="text-secondary small">(was nicht per Übergabe ankommt)</span></label><textarea class="form-control" name="gets" rows="3"></textarea><div class="form-text" data-ablauf-incoming></div></div>
+    <div class="col-md-6" data-for-kind="step"><label class="form-label">liefern <span class="text-secondary small">(was an keinen Schritt geht)</span></label><textarea class="form-control" name="delivers" rows="3"></textarea><div class="form-text">Übergaben unten erscheinen hier automatisch unter „liefern“ und beim Ziel mit demselben Text unter „bekommen“.</div></div>
     <div class="col-12" data-for-kind="step"><label class="form-label mb-1">Übergaben an andere Schritte</label><div class="form-text mt-0 mb-2">Erscheinen als Pfeil im Zeitstrahl: „liefert an“ als Pfeil, „stimmt ab mit“ als gestrichelter Doppelpfeil.</div><div class="vstack gap-2" data-ablauf-flows></div><button type="button" class="btn btn-outline-secondary btn-sm mt-2" data-ablauf-flow-add>+ Übergabe</button></div>
   </div></div>
   <div class="modal-footer"><button type="button" class="btn btn-outline-danger me-auto" data-ablauf-delete>Löschen</button><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Abbrechen</button><button class="btn btn-primary">Übernehmen und speichern</button></div>

@@ -1,5 +1,13 @@
 # Änderungsverlauf
 
+## 0.1.87
+
+- Ablaufplanung: Eine Übergabe steht jetzt auf beiden Karten mit demselben Text, beim Absender unter „liefern“ (→ Ziel) und beim Ziel unter „bekommen“ (← Absender). Abstimmungen stehen auf beiden Karten unter „stimmt ab mit“ (↔). Die eigene Zeile „Übergaben“ entfällt
+- Formular: „bekommen“ und „liefern“ sind nur noch für das, was nicht per Übergabe läuft. Unter „bekommen“ steht, was andere Schritte an diesen Schritt übergeben
+- Vorbelegung bereinigt: Was als Übergabe läuft, steht nicht mehr zusätzlich in „bekommen“ oder „liefern“
+- Lange Wörter in den Übergabezeilen brechen um
+- Keine Änderung am Datenbankschema
+
 ## 0.1.86
 
 - Ablaufplanung: Übergaben zwischen den Schritten, auch über Sphären hinweg. „Liefert an“ erscheint als Pfeil, „stimmt ab mit“ als gestrichelter Doppelpfeil, in der Farbe des liefernden Schritts. Beim Darüberfahren zeigt der Pfeil, was übergeben wird

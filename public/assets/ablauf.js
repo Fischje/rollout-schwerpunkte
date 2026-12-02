@@ -110,24 +110,32 @@
     node.append(h);
     const list = (items, cls) => { const ul = el('ul', cls); items.forEach(t => ul.append(el('li', '', t))); return ul; };
     if (entry.points.length) node.append(list(entry.points, 'ablauf-punkte'));
-    if (entry.gets.length) node.append(el('div', 'ablauf-rolle', 'bekommen'), list(entry.gets));
-    if (entry.delivers.length) node.append(el('div', 'ablauf-rolle', 'liefern'), list(entry.delivers));
-    const flows = entry.flows.map(f => [f, plan.entries.find(x => x.id === f.to)]).filter(([, t]) => t);
-    if (flows.length) {
-      const box = el('ul', 'ablauf-uebergaben');
-      flows.forEach(([f, target]) => {
-        const sphere = sphereById(target.sphere);
-        const li = el('li', f.type === 'aligns' ? 'ist-abstimmung' : '');
-        li.append(el('span', 'ablauf-uebergabe-art', f.type === 'aligns' ? '↔' : '→'),
-          el('span', 'ablauf-nr ablauf-nr-klein', numbers.get(target.id)),
-          document.createTextNode(`${sphere ? sphere.name : ''}${f.text ? `: ${f.text}` : ''}`));
-        li.title = `${f.type === 'aligns' ? 'stimmt ab mit' : 'liefert an'} ${numbers.get(target.id)} ${target.title}`;
-        li.querySelector('.ablauf-nr').style.setProperty('--farbe', (themeById(target.theme) || { color: '#666666' }).color);
-        li.querySelector('.ablauf-nr').style.setProperty('--farbe-text', textColor((themeById(target.theme) || { color: '#666666' }).color));
-        box.append(li);
-      });
-      node.append(el('div', 'ablauf-rolle', 'Übergaben'), box);
-    }
+    // Übergaben: beim Absender unter „liefern“, beim Ziel mit demselben Text unter „bekommen“, Abstimmungen auf beiden Karten
+    const flowItem = (arrow, other, text, type) => {
+      const li = el('li', 'ablauf-uebergabe' + (type === 'aligns' ? ' ist-abstimmung' : ''));
+      const otherTheme = themeById(other.theme) || { color: '#666666' };
+      const nr = el('span', 'ablauf-nr ablauf-nr-klein', numbers.get(other.id));
+      nr.style.setProperty('--farbe', otherTheme.color);
+      nr.style.setProperty('--farbe-text', textColor(otherTheme.color));
+      const sphere = sphereById(other.sphere);
+      li.append(el('span', 'ablauf-uebergabe-art', arrow), nr, el('span', 'ablauf-uebergabe-text', `${sphere ? sphere.name : ''}${text ? `: ${text}` : ''}`));
+      li.title = `${numbers.get(other.id)} ${other.title}`;
+      return li;
+    };
+    const incoming = plan.entries.flatMap(src => src.flows.filter(f => f.to === entry.id).map(f => [src, f]));
+    const outgoing = entry.flows.map(f => [plan.entries.find(x => x.id === f.to), f]).filter(([t]) => t);
+    const section = (caption, manual, flowItems) => {
+      if (!manual.length && !flowItems.length) return;
+      const ul = list(manual);
+      flowItems.forEach(li => ul.append(li));
+      node.append(el('div', 'ablauf-rolle', caption), ul);
+    };
+    section('bekommen', entry.gets, incoming.filter(([, f]) => f.type !== 'aligns').map(([src, f]) => flowItem('←', src, f.text, f.type)));
+    section('liefern', entry.delivers, outgoing.filter(([, f]) => f.type !== 'aligns').map(([t, f]) => flowItem('→', t, f.text, f.type)));
+    section('stimmt ab mit', [], [
+      ...outgoing.filter(([, f]) => f.type === 'aligns').map(([t, f]) => flowItem('↔', t, f.text, f.type)),
+      ...incoming.filter(([, f]) => f.type === 'aligns').map(([src, f]) => flowItem('↔', src, f.text, f.type)),
+    ]);
     node.dataset.entry = entry.id;
     makeEditable(node, entry);
     return node;
@@ -434,6 +442,9 @@
     entryForm.querySelector('[data-ablauf-delete]').hidden = !entry;
     flowBox.replaceChildren();
     (e.flows || []).forEach(f => flowRow(f));
+    const incoming = entry ? plan.entries.flatMap(src => src.flows.filter(fl => fl.to === entry.id).map(fl => `${fl.type === 'aligns' ? '↔' : '←'} ${numbers.get(src.id)} ${(sphereById(src.sphere) || { name: '' }).name}${fl.text ? `: ${fl.text}` : ''}`)) : [];
+    entryForm.querySelector('[data-ablauf-incoming]').textContent = incoming.length
+      ? `Kommt per Übergabe dazu (beim Absender gepflegt): ${incoming.join(' · ')}` : 'Übergaben anderer Schritte an diesen erscheinen hier automatisch.';
     updateKindFields();
     modal('ablaufEntryModal').show();
   };
