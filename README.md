@@ -1,4 +1,4 @@
-# Rollout-Schwerpunkte 0.1.82
+# Rollout-Schwerpunkte 0.1.83
 
 Geschützte PHP-/SQLite-Webanwendung zur Planung von Schwerpunkt-Projekten,
 Rolloutobjekten und Unterstützungsleistungen durch FI, DSV und zwölf
@@ -53,6 +53,7 @@ Regionalverbände.
   Projektmatrix.
 - **RV-Sicht**: je Regionalverband alle Rolloutleistungen, zu denen er gefragt
   wird, über alle Projekte (siehe „RV-Sicht und Stand der Rückmeldungen“).
+- **Ablaufplanung**: Zeitstrahl des Jahresprozesses (siehe „Ablaufplanung“).
 - **Einstellungen** mit den Reitern Standard-Leistungskatalog,
   Leistungserbringer (Abschnitte „Regionalverbände“ und „Dienstleister“),
   Klassenschema (FI, DSV, Kombinationsmöglichkeiten) und Strategische
@@ -63,6 +64,39 @@ Regionalverbände.
   Präsentation“, darunter jeweils die Stammdaten (Leistungskataloge). Beim
   Import hat jede Phase ein eigenes Upload-Feld; die Importart ergibt sich
   daraus.
+
+## Ablaufplanung
+
+Die Seite **Ablaufplanung** zeigt den Jahresprozess als Zeitstrahl: oben die
+Zeitleiste mit Datum (Zeitraum und Kalenderwoche oder eine eigene Zeitangabe wie
+„Mitte 2027“), darunter eine Zeile mit den Meilensteinen und danach je Sphäre
+(z. B. DSGV, Verbunddienstleister, FI, DSV, TPL/PL, Projekte,
+Regionalverbände) eine Bahn mit den Schritten. Jeder Zeitraum bildet eine
+Spalte; ein Meilenstein steht in der Spalte, deren Zeitraum sein Datum enthält.
+Pausen (z. B. Weihnachten) erscheinen als schraffierte Spalte über alle Bahnen.
+
+- **Schritt**: Sphäre, Thema, Überschrift, Zeitraum, Stichpunkte sowie
+  „bekommen“ und „liefern“. Schritte werden in zeitlicher Reihenfolge
+  durchnummeriert.
+- **Themen** haben einen Namen und eine Farbe und bilden die Legende. Über die
+  Themen oben oder die Legende unten lassen sich Farben aus- und einblenden;
+  leere Spalten und Bahnen verschwinden dann. Der Filter wird je Browser
+  gemerkt.
+- **Bearbeiten**: Schalter oben rechts. Ein Klick auf einen Eintrag öffnet ihn,
+  „+ Schritt“, „+ Meilenstein“ und „+ Pause“ legen neue an. Unter „Sphären,
+  Themen, Titel“ werden Bahnen, Themen (mit Farbwahl), Reihenfolge, Titel und
+  die Hinweise unter dem Zeitstrahl gepflegt. Sphären und Themen lassen sich nur
+  löschen, wenn kein Eintrag sie nutzt.
+- **Export: Präsentationsansicht** öffnet in einem neuen Tab nur den Zeitstrahl
+  im Design „Synchronisation Rollout“, ohne Menü und Bearbeitung, mit Filter und
+  Legende. Gedruckt wird im Querformat, ausgeblendete Themen fehlen dann auch in
+  der Legende.
+
+Gespeichert wird die ganze Planung als JSON in `app_settings` (Schlüssel
+`ablauf_plan`); das Datenbankschema bleibt unverändert. Ohne gespeicherte
+Planung erscheint die Vorbelegung mit dem Prozess Rolloutportfolio →
+Schwerpunkte 2028. Code: `src/ablaufplanung.php`, `public/assets/ablauf.js`,
+`public/assets/ablauf.css`.
 
 ## E-Mail-Entwürfe für die RV-Abfrage
 
@@ -374,7 +408,7 @@ Regel entlang der jeweiligen Klassenreihenfolge.
 
 ## Versionierung
 
-Aktueller Stand: **0.1.82**. Die Version steht ausschließlich im obersten Eintrag
+Aktueller Stand: **0.1.83**. Die Version steht ausschließlich im obersten Eintrag
 von `CHANGELOG.md` und wird oben links angezeigt; ein Klick darauf öffnet den
 Änderungsverlauf. Die dritte Stelle wird bei jeder Auslieferung automatisch
 erhöht; die erste und zweite Stelle nur auf ausdrückliche Anweisung.

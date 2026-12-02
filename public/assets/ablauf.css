@@ -1,0 +1,141 @@
+/* Ablaufplanung: Zeitstrahl, Meilensteine, Sphären-Bahnen (Menüseite und Präsentationsansicht) */
+.ablauf {
+  --ablauf-rot: #ee0000;
+  --ablauf-linie: #d9d9d9;
+  --ablauf-text-2: #444;
+  --ablauf-text-3: #666;
+  --ablauf-bahn-breite: 150px;
+  color: #000;
+  font-size: 13px;
+  line-height: 1.32;
+}
+.ablauf-titel { overflow-wrap: anywhere; hyphens: auto; margin: 0; color: var(--ablauf-rot); font-weight: 400; font-size: 28px; line-height: 1.12; }
+.ablauf-untertitel { margin: 4px 0 0; color: var(--ablauf-rot); font-size: 16px; }
+.ablauf-untertitel:empty { display: none; }
+
+/* Filter und Legende */
+.ablauf-filter, .ablauf-legende { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ablauf-filter { margin: 14px 0 6px; }
+.ablauf-legende { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--ablauf-linie); }
+.ablauf-chip-titel { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ablauf-text-3); margin-right: 4px; }
+.ablauf-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid var(--ablauf-linie); background: #fff; border-radius: 999px;
+  padding: 3px 11px 3px 7px; font: inherit; font-size: 12.5px; color: #000; cursor: pointer;
+}
+.ablauf-chip:hover { border-color: #999; }
+.ablauf-chip:focus-visible { outline: 2px solid #000; outline-offset: 2px; }
+.ablauf-chip-farbe { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.ablauf-chip.ist-aus { color: #999; text-decoration: line-through; background: #f5f5f5; }
+.ablauf-chip.ist-aus .ablauf-chip-farbe { opacity: .3; }
+.ablauf-chip-alle { padding-left: 11px; color: var(--ablauf-text-2); }
+
+/* Raster */
+.ablauf-scroll { overflow-x: auto; padding-bottom: 4px; }
+.ablauf-raster { display: grid; column-gap: 8px; min-width: min-content; margin-top: 6px; }
+.ablauf-achse {
+  position: relative; padding: 12px 2px 8px; border-top: 3px solid #000;
+  border-bottom: 1px solid var(--ablauf-linie); font-size: 12px; color: var(--ablauf-text-2);
+}
+.ablauf-achse-titel { border-bottom: 0; border-top: 3px solid transparent; }
+.ablauf-achse b { display: block; font-size: 13.5px; color: #000; }
+.ablauf-achse span { display: block; }
+.ablauf-achse::before {
+  content: ""; position: absolute; top: -7px; left: 0;
+  width: 11px; height: 11px; border-radius: 50%; background: #fff; border: 2px solid #000;
+}
+.ablauf-achse.ist-pause::before { display: none; }
+.ablauf-achse.ist-pause { border-top-style: dotted; }
+.ablauf-bahn {
+  padding: 10px 8px 10px 0; border-bottom: 1px solid var(--ablauf-linie);
+  font-size: 12px; color: var(--ablauf-text-2);
+}
+.ablauf-bahn b { display: block; font-size: 13px; color: #000; }
+.ablauf-bahn span { display: block; }
+.ablauf-bahn-meilensteine { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ablauf-text-3); background: #fafafa; padding-left: 6px; }
+.ablauf-zelle { border-bottom: 1px solid var(--ablauf-linie); padding: 6px 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ablauf-zelle-meilensteine { background: #fafafa; }
+.ablauf-bahn-plus { margin-top: 6px; border: 1px dashed #999; background: #fff; border-radius: 4px; font-size: 11.5px; padding: 1px 7px; color: var(--ablauf-text-2); cursor: pointer; }
+
+/* Karten */
+.ablauf-karte {
+  background: #fff; border: 1px solid var(--ablauf-linie); border-top: 4px solid var(--farbe);
+  padding: 8px 9px 9px;
+}
+.ablauf-karte h3 { margin: 0 0 5px; font-size: 13.5px; font-weight: 600; line-height: 1.22; }
+.ablauf-nr {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 19px; height: 19px; padding: 0 4px; margin-right: 6px; border-radius: 10px;
+  background: var(--farbe); color: var(--farbe-text); font-size: 11px; font-weight: 700; vertical-align: 1px;
+}
+.ablauf-karte ul { margin: 0; padding-left: 15px; }
+.ablauf-karte li { margin: 1px 0; }
+.ablauf-karte li::marker { color: var(--farbe); }
+.ablauf-rolle { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--ablauf-text-3); margin: 5px 0 1px; }
+.ablauf-meilenstein { background: var(--farbe); color: var(--farbe-text); padding: 8px 10px; }
+.ablauf-meilenstein-kopf { display: flex; align-items: baseline; gap: 7px; }
+.ablauf-meilenstein b { font-size: 13.5px; }
+.ablauf-meilenstein p { margin: 3px 0 0; font-size: 12px; }
+.ablauf-raute { flex: none; width: 9px; height: 9px; background: currentColor; transform: rotate(45deg); }
+.ablauf-pause {
+  background: repeating-linear-gradient(135deg, #f1f1f1 0 6px, #fafafa 6px 12px);
+  border-left: 1px dashed var(--ablauf-linie); border-right: 1px dashed var(--ablauf-linie);
+  display: flex; align-items: center; justify-content: center;
+}
+.ablauf-pause span { writing-mode: vertical-rl; transform: rotate(180deg); color: var(--ablauf-text-3); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.ablauf-klickbar { cursor: pointer; transition: box-shadow .12s ease; }
+.ablauf-klickbar:hover, .ablauf-klickbar:focus-visible { box-shadow: 0 0 0 2px #000; outline: none; }
+.ablauf-leer { margin: 18px 0; color: var(--ablauf-text-3); }
+
+/* Hinweise */
+.ablauf-hinweise { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-top: 12px; font-size: 12px; color: var(--ablauf-text-2); }
+.ablauf-hinweise:empty { display: none; }
+.ablauf-hinweise > div { border-left: 3px solid #ffc900; padding: 2px 0 2px 9px; }
+.ablauf-hinweise b { color: #000; }
+
+/* Liste für schmale Bildschirme */
+.ablauf-liste { display: none; }
+.ablauf-liste-gruppe { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.ablauf-liste-zeit { font-weight: 600; border-bottom: 2px solid #000; padding-bottom: 3px; }
+.ablauf-liste-gruppe.ist-pause .ablauf-liste-zeit { color: var(--ablauf-text-3); border-bottom-style: dotted; font-weight: 400; }
+.ablauf-liste-sphaere { font-size: 11px; color: var(--ablauf-text-3); margin-bottom: 3px; }
+@media (max-width: 899px) {
+  .ablauf-scroll { display: none; }
+  .ablauf-liste { display: block; }
+  .ablauf-titel { font-size: 23px; }
+  .ablauf-untertitel { font-size: 14.5px; }
+}
+
+/* ---------- Präsentationsansicht im Design „Synchronisation Rollout“ ---------- */
+.ablauf-praesentation {
+  margin: 0; background: #f0f0f0;
+  font-family: "Sparkasse Rg", "Sparkasse", system-ui, "Segoe UI", Arial, sans-serif;
+}
+.ablauf-praesentation .ablauf-titel { font-family: "Sparkasse Head", "Sparkasse Rg", system-ui, "Segoe UI", Arial, sans-serif; font-size: 30px; }
+.ablauf-folie { display: grid; grid-template-columns: 44px 1fr; max-width: 1700px; min-height: 100vh; margin: 0 auto; background: #fff; }
+.ablauf-rand { background: #ee0000; display: flex; flex-direction: column; align-items: center; padding-top: 18px; }
+.ablauf-rand svg { width: 18px; height: auto; }
+.ablauf-rand span { margin: auto 0; writing-mode: vertical-rl; transform: rotate(180deg); color: #fff; font-size: 8px; letter-spacing: .14em; text-transform: uppercase; }
+.ablauf-folie-inhalt { padding: 28px 36px 18px 40px; min-width: 0; display: flex; flex-direction: column; }
+.ablauf-folie-inhalt .ablauf { flex: 1; }
+.ablauf-fuss { margin-top: 14px; display: flex; justify-content: space-between; gap: 10px; font-size: 10.5px; color: #666; border-top: 1px solid #ee0000; padding-top: 5px; }
+@media (min-width: 1200px) {
+  .ablauf-praesentation { padding: 24px; }
+  .ablauf-folie { min-height: calc(100vh - 48px); box-shadow: 0 2px 12px rgba(0, 0, 0, .12); }
+}
+@media (max-width: 899px) {
+  .ablauf-folie { grid-template-columns: 1fr; }
+  .ablauf-rand { flex-direction: row; justify-content: space-between; padding: 12px 16px; }
+  .ablauf-rand span { writing-mode: horizontal-tb; transform: none; margin: 0; }
+  .ablauf-folie-inhalt { padding: 20px 16px; }
+  .ablauf-fuss { flex-direction: column; }
+}
+@media print {
+  @page { size: A4 landscape; margin: 8mm; }
+  .ablauf-praesentation { background: #fff; padding: 0; }
+  .ablauf-folie { box-shadow: none; min-height: 0; }
+  .ablauf-filter { display: none; }
+  .ablauf-chip.ist-aus { display: none; }
+  .ablauf-scroll { overflow: visible; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

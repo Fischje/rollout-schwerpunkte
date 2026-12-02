@@ -25,6 +25,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($action === 'logout') { session_unset(); session_destroy(); redirect('?page=login'); }
         require_login();
 
+        if ($action === 'save_ablauf_plan') {
+            $raw=json_decode((string)($_POST['plan_json']??''),true);
+            if(!is_array($raw))throw new RuntimeException('Die Ablaufplanung konnte nicht gelesen werden. Bitte die Seite neu laden.');
+            ablauf_save($db,$raw);
+            flash('success','Ablaufplanung gespeichert.'); redirect('?page=ablauf');
+        }
         if ($action === 'save_strategic_fields') {
             $update=$db->prepare('UPDATE strategic_fields SET name=? WHERE id=?');
             foreach(strategic_fields($db) as $fieldId=>$oldName)$update->execute([mb_substr(trim((string)($_POST['strategic_field'][$fieldId]??$oldName)),0,120),$fieldId]);
@@ -298,6 +304,10 @@ if ($page === 'overview-export') {
     try { download_overview_gaps($db,(int)($_GET['project_id']??0)); }
     catch (Throwable $error) { flash('danger','Die Übersicht konnte nicht exportiert werden: '.$error->getMessage()); redirect('?page=exports#phase-4'); }
 }
+if ($page === 'ablauf-praesentation') {
+    require_login();
+    render_ablauf_presentation($db,$config);
+}
 if ($page === 'template') {
     require_login();
     try {
@@ -327,6 +337,7 @@ switch ($page) {
     case 'custom-service': render_custom_service_form($db,(int)($_GET['project_id']??0),(int)($_GET['object_id']??0),(int)($_GET['id']??0)); break;
     case 'projects': render_dashboard($db); break;
     case 'rv-view': render_rv_view($db,(int)($_GET['provider_id']??0)); break;
+    case 'ablauf': render_ablauf($db,$config); break;
     case 'catalog': render_section_tabs('settings','catalog'); render_catalog($db,(int)($_GET['edit']??0)); break;
     case 'providers': render_section_tabs('settings','providers'); render_providers($db); break;
     case 'classes': render_section_tabs('settings','classes'); render_classes($db); break;
@@ -349,7 +360,7 @@ function render_auth(string $mode,array $config): never { ?>
 
 /** Hauptmenü: Link, Beschriftung und die Seiten, bei denen der Punkt als aktiv gilt. */
 function main_menu(): array {
-    return [['?page=overview','Übersicht',['overview','']],['?page=projects','Projektanpassung',['projects','project','object','matrix','custom-service']],['?page=rv-view','RV-Sicht',['rv-view']],['?page=catalog','Einstellungen',['catalog','providers','classes','strategic-fields']],['?page=exports','Import/Export',['exports','import','rv-reset']]];
+    return [['?page=overview','Übersicht',['overview','']],['?page=projects','Projektanpassung',['projects','project','object','matrix','custom-service']],['?page=rv-view','RV-Sicht',['rv-view']],['?page=ablauf','Ablaufplanung',['ablauf']],['?page=catalog','Einstellungen',['catalog','providers','classes','strategic-fields']],['?page=exports','Import/Export',['exports','import','rv-reset']]];
 }
 /** Reiter der Bereiche „Einstellungen“ und „Import/Export“. */
 function render_section_tabs(string $section,string $active): void {

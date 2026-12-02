@@ -1,5 +1,15 @@
 # Änderungsverlauf
 
+## 0.1.83
+
+- Neu: Menüpunkt „Ablaufplanung“ mit dem Jahresprozess als Zeitstrahl. Oben steht die Zeitleiste mit Datum, darunter eine Zeile mit den Meilensteinen und danach je Sphäre (DSGV, Verbunddienstleister, FI, DSV, TPL/PL, Projekte, Regionalverbände) eine Bahn mit den Schritten
+- Jeder Schritt hat Sphäre, Thema, Überschrift, Zeitraum, Stichpunkte sowie „bekommen“ und „liefern“. Dazu kommen Meilensteine und Pausen, z. B. Weihnachten als schraffierte Spalte. Statt des Datums ist eine eigene Zeitangabe möglich, z. B. „Mitte 2027“
+- Themen mit frei wählbarer Farbe bilden die Legende (vorbelegt: Rolloutreport rot, Schwerpunkte blau, Termine RO-AP grün). Über die Themen oben oder die Legende unten lassen sich Farben aus- und einblenden; der Zeitstrahl passt Spalten und Bahnen sofort an
+- Bearbeiten über den Schalter oben rechts: Einträge anklicken, neue anlegen, Sphären, Themen, Titel und Hinweise pflegen
+- „Export: Präsentationsansicht“ zeigt nur den Zeitstrahl im Design „Synchronisation Rollout“, mit Filter und Legende, ohne Menü und Bearbeitung – für Präsentationen und zum Drucken im Querformat
+- Vorbelegt ist der abgestimmte Prozess Rolloutportfolio (Dezember 2026 bis Ende Januar 2027) → Schwerpunkte 2028 (Festlegung Mitte 2027)
+- Keine Änderung am Datenbankschema (die Planung liegt in den Einstellungen der Anwendung)
+
 ## 0.1.82
 
 - Neu: Stadt-Regionalverbände (z. B. HSGV, SV Berlin). In der RV-Sicht lässt sich ein Regionalverband oben per Schalter als „Stadt-RV“ kennzeichnen. Ein Stadt-RV kann die regionalen Unterstützungsleistungen grundsätzlich nicht anbieten und nimmt an der Abfrage nicht teil
