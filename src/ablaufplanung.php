@@ -24,6 +24,8 @@ const ABLAUF_MAX_LINES = 30;
  * Juli/August; bankfachliche Planung mit endgültigen ROO und Klasse A–D 2–3 Monate nach dem Portfolio; Schwerpunkte
  * März–Juni; Abfrage der Unterstützungsleistungen bei den TPL nur für die Schwerpunkte. Zeitpunkte mit „offen“ sind
  * Annahmen (TPL-Abfrage, Bereitstellung durch die RV).
+ * Regel des Nutzers: Ein Meilenstein zeigt nur einen erreichten Status (z. B. „festgelegt“), nie den Beginn einer
+ * Phase oder Aufgabe.
  */
 function ablauf_default_plan(): array {
     $step = static fn(string $id, string $sphere, string $theme, string $title, string $start, string $end, string $label, array $points, array $gets, array $delivers): array =>
@@ -55,7 +57,7 @@ function ablauf_default_plan(): array {
         ],
         'entries' => [
             $step('portfolio', 'dsgv', 'report', 'Portfolio aus der Mittelfristplanung festlegen', '2026-12-01', '2026-12-15', 'Anfang–Mitte Dez.', [], ['Mittelfristplanung'], ['bestätigtes Projektportfolio']),
-            $milestone('portfolio-fest', 'report', 'Portfolio festgelegt', '2026-12-15', 'Mitte Dez. 2026', ['Start der bankfachlichen Rolloutplanung und der ET3-Abgabe']),
+            $milestone('portfolio-fest', 'report', 'Portfolio festgelegt', '2026-12-15', 'Mitte Dez. 2026', ['Projektportfolio aus der Mittelfristplanung bestätigt']),
             $step('bankfachlich', 'tpl', 'report', 'Bankfachliche Rolloutplanung', '2026-12-16', '2027-03-15', 'Mitte Dez.–Mitte März', ['2–3 Monate nach Bestätigung des Portfolios'], ['bestätigtes Portfolio'], ['endgültige Rolloutobjekte mit Zeitraum', 'bankfachliche RO-Klasse A–D (wird festgeschrieben)']),
             $step('et3', 'tpl', 'fi', 'ET3 an die FI abgeben', '2026-12-16', '2027-03-15', 'Mitte Dez.–Mitte März', [], [], ['ET3 an die FI']),
             $milestone('roo-fest', 'report', 'Rolloutobjekte und Klasse A–D festgeschrieben', '2027-03-15', 'Mitte März 2027', ['spätestens 3 Monate nach dem Portfolio']),
@@ -223,6 +225,7 @@ function render_ablauf(PDO $db, array $config): void {
     <div class="col-md-4" data-for-kind="step"><label class="form-label">Sphäre</label><select class="form-select" name="sphere"></select></div>
     <div class="col-md-4" data-for-kind="step,milestone"><label class="form-label">Thema (Farbe)</label><select class="form-select" name="theme"></select></div>
     <div class="col-12"><label class="form-label">Überschrift</label><input class="form-control" name="title" maxlength="160" required></div>
+    <div class="col-12" data-for-kind="milestone"><div class="alert alert-light border small mb-0">Ein Meilenstein zeigt einen <strong>erreichten Status</strong> (z. B. „Portfolio festgelegt“), nicht den Beginn einer Phase oder Aufgabe. Was beginnt, gehört als Schritt in die passende Sphäre.</div></div>
     <div class="col-md-4"><label class="form-label" data-start-label>Von</label><input type="date" class="form-control" name="start" required></div>
     <div class="col-md-4" data-for-kind="step,pause"><label class="form-label">Bis <span class="text-secondary small">(leer = ein Tag)</span></label><input type="date" class="form-control" name="end"></div>
     <div class="col-md-4"><label class="form-label">Zeitangabe <span class="text-secondary small">(optional)</span></label><input class="form-control" name="label" maxlength="60" placeholder="z. B. Mitte 2027"><div class="form-text">Ersetzt das Datum in der Zeitleiste.</div></div>

@@ -1,5 +1,11 @@
 # Änderungsverlauf
 
+## 0.1.85
+
+- Ablaufplanung: Meilensteine zeigen nur noch einen erreichten Status, nicht den Beginn einer Phase oder Aufgabe. Der Meilenstein Mitte Dezember lautet in der Vorbelegung jetzt „Projektportfolio aus der Mittelfristplanung bestätigt“ statt „Start der bankfachlichen Rolloutplanung und der ET3-Abgabe“
+- Beim Anlegen oder Bearbeiten eines Meilensteins erklärt ein Hinweis im Formular diese Regel
+- Keine Änderung am Datenbankschema
+
 ## 0.1.84
 
 - Ablaufplanung: Die Vorbelegung zeigt jetzt die Erstbefüllung. Mitte Dezember 2026 wird das Portfolio aus der Mittelfristplanung festgelegt. Bis Mitte März folgen die bankfachliche Rolloutplanung (endgültige Rolloutobjekte, Klasse A–D) und die ET3 an die FI. März bis Juni laufen die FI-Rolloutplanung und die Auswahl der Schwerpunkte. Im Juli und August kommen die FI-Klassen 1–3 je Rolloutobjekt. Danach werden die Unterstützungsleistungen für die Schwerpunkte bei den TPL abgefragt und die RV sagen die Bereitstellung zu (Termine noch offen)

@@ -1,4 +1,4 @@
-# Rollout-Schwerpunkte 0.1.84
+# Rollout-Schwerpunkte 0.1.85
 
 Geschützte PHP-/SQLite-Webanwendung zur Planung von Schwerpunkt-Projekten,
 Rolloutobjekten und Unterstützungsleistungen durch FI, DSV und zwölf
@@ -78,6 +78,9 @@ Pausen (z. B. Weihnachten) erscheinen als schraffierte Spalte über alle Bahnen.
 - **Schritt**: Sphäre, Thema, Überschrift, Zeitraum, Stichpunkte sowie
   „bekommen“ und „liefern“. Schritte werden in zeitlicher Reihenfolge
   durchnummeriert.
+- **Meilensteine** zeigen nur einen erreichten Status (z. B. „Portfolio
+  festgelegt“), nie den Beginn einer Phase oder Aufgabe; das Eingabeformular
+  weist darauf hin.
 - **Themen** haben einen Namen und eine Farbe und bilden die Legende. Über die
   Themen oben oder die Legende unten lassen sich Farben aus- und einblenden;
   leere Spalten und Bahnen verschwinden dann. Der Filter wird je Browser
@@ -410,7 +413,7 @@ Regel entlang der jeweiligen Klassenreihenfolge.
 
 ## Versionierung
 
-Aktueller Stand: **0.1.84**. Die Version steht ausschließlich im obersten Eintrag
+Aktueller Stand: **0.1.85**. Die Version steht ausschließlich im obersten Eintrag
 von `CHANGELOG.md` und wird oben links angezeigt; ein Klick darauf öffnet den
 Änderungsverlauf. Die dritte Stelle wird bei jeder Auslieferung automatisch
 erhöht; die erste und zweite Stelle nur auf ausdrückliche Anweisung.
