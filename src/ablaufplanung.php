@@ -28,6 +28,26 @@ const ABLAUF_MAX_LINES = 30;
  * Phase oder Aufgabe.
  */
 function ablauf_default_plan(): array {
+    $plan = ablauf_default_plan_entries();
+    // Übergaben zwischen den Schritten: [Ziel, liefert (delivers) oder stimmt ab (aligns), Text]
+    $flows = [
+        'portfolio' => [['bankfachlich', 'delivers', 'bestätigtes Portfolio'], ['et3', 'delivers', 'bestätigtes Portfolio']],
+        'bankfachlich' => [['auswahl', 'delivers', 'Rolloutobjekte mit Klasse A–D'], ['roo-liste', 'delivers', 'endgültige Rolloutobjekte']],
+        'et3' => [['fi-planung', 'delivers', 'ET3']],
+        'auswahl' => [['fi-leistungen', 'delivers', 'Schwerpunkte'], ['tpl-leistungen', 'delivers', 'Schwerpunkte']],
+        'roo-liste' => [['fi-klassen', 'delivers', 'Liste aller Rolloutobjekte']],
+        'fi-klassen' => [['fi-leistungen', 'delivers', 'FI-Klasse 1–3'], ['tpl-leistungen', 'delivers', 'FI-Klasse 1–3 je Rolloutobjekt']],
+        'fi-leistungen' => [['tpl-leistungen', 'aligns', 'Unterstützungsleistungen der FI']],
+        'tpl-leistungen' => [['rv-bereitstellung', 'delivers', 'regional umzusetzende Leistungen']],
+    ];
+    foreach ($plan['entries'] as &$entry) {
+        $entry['flows'] = array_map(static fn(array $f): array => ['to' => $f[0], 'type' => $f[1], 'text' => $f[2]], $flows[$entry['id']] ?? []);
+    }
+    unset($entry);
+    return $plan;
+}
+
+function ablauf_default_plan_entries(): array {
     $step = static fn(string $id, string $sphere, string $theme, string $title, string $start, string $end, string $label, array $points, array $gets, array $delivers): array =>
         compact('id', 'sphere', 'theme', 'title', 'start', 'end', 'label', 'points', 'gets', 'delivers') + ['kind' => 'step'];
     $milestone = static fn(string $id, string $theme, string $title, string $date, string $label, array $points): array =>
@@ -37,7 +57,7 @@ function ablauf_default_plan(): array {
         'subtitle' => 'Vom Portfolio Mitte Dezember 2026 bis zu den Unterstützungsleistungen für die Schwerpunkte',
         'spheres' => [
             ['id' => 'dsgv', 'name' => 'Rolloutmanagement', 'detail' => 'DSGV'],
-            ['id' => 'tpl', 'name' => 'TPL / PL', 'detail' => 'Projekte'],
+            ['id' => 'tpl', 'name' => 'TPL / PL', 'detail' => 'Projekte, TP-RO'],
             ['id' => 'fi', 'name' => 'FI', 'detail' => ''],
             ['id' => 'dsv', 'name' => 'DSV', 'detail' => ''],
             ['id' => 'vdl', 'name' => 'Weitere VDL', 'detail' => 'S-Rating …'],
@@ -67,7 +87,8 @@ function ablauf_default_plan(): array {
             $step('roo-liste', 'dsgv', 'fi', 'Liste aller Rolloutobjekte an die FI', '2027-07-01', '2027-08-31', 'Juli–Aug. 2027', [], [], ['Liste aller Rolloutobjekte']),
             $step('fi-klassen', 'fi', 'fi', 'VDL-Klasse 1–3 je Rolloutobjekt', '2027-07-01', '2027-08-31', 'Juli–Aug. 2027', [], ['Liste aller Rolloutobjekte'], ['FI-Klasse 1–3 je Rolloutobjekt']),
             $milestone('fi-klassen-fest', 'fi', 'FI-Klassen festgelegt', '2027-08-31', 'Ende Aug. 2027', []),
-            $step('tpl-leistungen', 'tpl', 'leistungen', 'Unterstützungsleistungen für die Schwerpunkte festlegen', '2027-09-01', '2027-09-30', 'ab Sept. 2027 (offen)', ['nur für die Schwerpunkte', 'bankfachliche Leistungen wären schon ab Juli möglich'], ['Schwerpunkte mit Klasse A–D und FI-Klasse'], ['bankfachliche Leistungen (zentral/regional)', 'Leistungen der VDL']),
+            $step('fi-leistungen', 'fi', 'leistungen', 'Unterstützungsleistungen mit TPL / TP-RO abstimmen', '2027-09-01', '2027-09-30', 'ab Sept. 2027 (offen)', ['nur für die Schwerpunkte'], ['Schwerpunkte mit FI-Klasse 1–3'], ['Unterstützungsleistungen der FI je Rolloutobjekt']),
+            $step('tpl-leistungen', 'tpl', 'leistungen', 'Unterstützungsleistungen für die Schwerpunkte festlegen', '2027-09-01', '2027-09-30', 'ab Sept. 2027 (offen)', ['nur für die Schwerpunkte', 'bankfachliche Leistungen wären schon ab Juli möglich'], ['Schwerpunkte mit Klasse A–D und FI-Klasse', 'mit der FI abgestimmte Leistungen'], ['bankfachliche Leistungen (zentral/regional)', 'Leistungen der VDL']),
             $step('rv-bereitstellung', 'rv', 'leistungen', 'Bereitstellung der regionalen Leistungen zusagen', '2027-10-01', '2027-11-30', 'ab Okt. 2027 (offen)', [], ['regional umzusetzende Leistungen der Schwerpunkte'], ['Bereitstellung (selbst, anderer RV, extern, keine), Termin, Ansprechpartner']),
         ],
     ];
@@ -163,8 +184,21 @@ function ablauf_normalize(array $raw): array {
             'points' => ablauf_lines($entry['points'] ?? []),
             'gets' => $kind === 'step' ? ablauf_lines($entry['gets'] ?? []) : [],
             'delivers' => $kind === 'step' ? ablauf_lines($entry['delivers'] ?? []) : [],
+            'flows' => $kind === 'step' && is_array($entry['flows'] ?? null) ? $entry['flows'] : [],
         ];
     }
+    // Übergaben nur zwischen vorhandenen Schritten, ohne Bezug auf sich selbst und ohne Doppelungen
+    $stepIds = array_flip(array_column(array_filter($entries, static fn(array $e): bool => $e['kind'] === 'step'), 'id'));
+    foreach ($entries as &$entry) {
+        $flows = [];
+        foreach (array_slice($entry['flows'], 0, 12) as $flow) {
+            $to = is_array($flow) ? (string)($flow['to'] ?? '') : '';
+            if (!isset($stepIds[$to]) || $to === $entry['id'] || isset($flows[$to])) continue;
+            $flows[$to] = ['to' => $to, 'type' => ($flow['type'] ?? '') === 'aligns' ? 'aligns' : 'delivers', 'text' => ablauf_text($flow['text'] ?? '', 120)];
+        }
+        $entry['flows'] = array_values($flows);
+    }
+    unset($entry);
     usort($entries, static fn(array $a, array $b): int => [$a['start'], $a['end'] ?: $a['start']] <=> [$b['start'], $b['end'] ?: $b['start']]);
     return [
         'title' => ablauf_text($raw['title'] ?? '', 160) ?: 'Ablaufplanung',
@@ -232,6 +266,7 @@ function render_ablauf(PDO $db, array $config): void {
     <div class="col-12" data-for-kind="step,milestone"><label class="form-label">Beschreibung in Stichpunkten <span class="text-secondary small">(eine Zeile je Punkt)</span></label><textarea class="form-control" name="points" rows="3"></textarea></div>
     <div class="col-md-6" data-for-kind="step"><label class="form-label">bekommen</label><textarea class="form-control" name="gets" rows="4"></textarea></div>
     <div class="col-md-6" data-for-kind="step"><label class="form-label">liefern</label><textarea class="form-control" name="delivers" rows="4"></textarea></div>
+    <div class="col-12" data-for-kind="step"><label class="form-label mb-1">Übergaben an andere Schritte</label><div class="form-text mt-0 mb-2">Erscheinen als Pfeil im Zeitstrahl: „liefert an“ als Pfeil, „stimmt ab mit“ als gestrichelter Doppelpfeil.</div><div class="vstack gap-2" data-ablauf-flows></div><button type="button" class="btn btn-outline-secondary btn-sm mt-2" data-ablauf-flow-add>+ Übergabe</button></div>
   </div></div>
   <div class="modal-footer"><button type="button" class="btn btn-outline-danger me-auto" data-ablauf-delete>Löschen</button><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Abbrechen</button><button class="btn btn-primary">Übernehmen und speichern</button></div>
 </form></div></div>

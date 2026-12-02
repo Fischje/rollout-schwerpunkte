@@ -23,6 +23,9 @@
   let hidden = new Set();
   try { hidden = new Set(JSON.parse(storage(localStorage, HIDDEN_KEY) || '[]')); } catch (e) { hidden = new Set(); }
   let editMode = editable && storage(sessionStorage, EDIT_KEY) === '1';
+  const ARROWS_KEY = 'ablauf-pfeile';
+  let showArrows = storage(localStorage, ARROWS_KEY) !== '0';
+  plan.entries.forEach(e => { e.flows = e.flows || []; });
 
   // ---------- Hilfen ----------
   const el = (tag, cls, text) => {
@@ -109,6 +112,23 @@
     if (entry.points.length) node.append(list(entry.points, 'ablauf-punkte'));
     if (entry.gets.length) node.append(el('div', 'ablauf-rolle', 'bekommen'), list(entry.gets));
     if (entry.delivers.length) node.append(el('div', 'ablauf-rolle', 'liefern'), list(entry.delivers));
+    const flows = entry.flows.map(f => [f, plan.entries.find(x => x.id === f.to)]).filter(([, t]) => t);
+    if (flows.length) {
+      const box = el('ul', 'ablauf-uebergaben');
+      flows.forEach(([f, target]) => {
+        const sphere = sphereById(target.sphere);
+        const li = el('li', f.type === 'aligns' ? 'ist-abstimmung' : '');
+        li.append(el('span', 'ablauf-uebergabe-art', f.type === 'aligns' ? '↔' : '→'),
+          el('span', 'ablauf-nr ablauf-nr-klein', numbers.get(target.id)),
+          document.createTextNode(`${sphere ? sphere.name : ''}${f.text ? `: ${f.text}` : ''}`));
+        li.title = `${f.type === 'aligns' ? 'stimmt ab mit' : 'liefert an'} ${numbers.get(target.id)} ${target.title}`;
+        li.querySelector('.ablauf-nr').style.setProperty('--farbe', (themeById(target.theme) || { color: '#666666' }).color);
+        li.querySelector('.ablauf-nr').style.setProperty('--farbe-text', textColor((themeById(target.theme) || { color: '#666666' }).color));
+        box.append(li);
+      });
+      node.append(el('div', 'ablauf-rolle', 'Übergaben'), box);
+    }
+    node.dataset.entry = entry.id;
     makeEditable(node, entry);
     return node;
   };
@@ -201,7 +221,75 @@
       makeEditable(node, pause);
     });
     renderList(slots);
+    requestAnimationFrame(drawArrows);
   };
+
+  // ---------- Pfeile zwischen den Schritten (Übergaben) ----------
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const svgEl = (tag, attrs) => { const n = document.createElementNS(SVG_NS, tag); Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, v)); return n; };
+  const drawArrows = () => {
+    const grid = root.querySelector('[data-ablauf-grid]');
+    grid.querySelector('.ablauf-pfeile')?.remove();
+    if (!showArrows || !grid.offsetParent || !grid.children.length) return;
+    const base = grid.getBoundingClientRect();
+    const box = node => { const r = node.getBoundingClientRect(); return { l: r.left - base.left, r: r.right - base.left, t: r.top - base.top, b: r.bottom - base.top, h: r.height, w: r.width }; };
+    const svg = svgEl('svg', { class: 'ablauf-pfeile', width: grid.scrollWidth, height: grid.scrollHeight, 'aria-hidden': 'true' });
+    const defs = svgEl('defs', {});
+    svg.append(defs);
+    const markers = new Map();
+    const marker = color => {
+      if (!markers.has(color)) {
+        const id = `ablauf-spitze-${markers.size}`;
+        const m = svgEl('marker', { id, viewBox: '0 0 10 10', refX: '9', refY: '5', markerWidth: '7', markerHeight: '7', orient: 'auto-start-reverse' });
+        m.append(svgEl('path', { d: 'M0,0 L10,5 L0,10 z', fill: color }));
+        defs.append(m);
+        markers.set(color, id);
+      }
+      return `url(#${markers.get(color)})`;
+    };
+    // Mehrere Pfeile an derselben Karte leicht auffächern, damit sie nicht übereinanderliegen
+    const drawn = plan.entries.flatMap(src => src.flows.map(f => [src, f])).filter(([src, f]) =>
+      grid.querySelector(`[data-entry="${CSS.escape(src.id)}"]`) && grid.querySelector(`[data-entry="${CSS.escape(f.to)}"]`));
+    const outCount = new Map(), inCount = new Map(), outSeen = new Map(), inSeen = new Map();
+    drawn.forEach(([src, f]) => { outCount.set(src.id, (outCount.get(src.id) || 0) + 1); inCount.set(f.to, (inCount.get(f.to) || 0) + 1); });
+    const spread = (counts, seen, id) => { const i = seen.get(id) || 0; seen.set(id, i + 1); return (i - ((counts.get(id) || 1) - 1) / 2) * 10; };
+    drawn.forEach(([src, f]) => {
+      const outOffset = spread(outCount, outSeen, src.id), inOffset = spread(inCount, inSeen, f.to);
+      const a = grid.querySelector(`[data-entry="${CSS.escape(src.id)}"]`);
+      const b = grid.querySelector(`[data-entry="${CSS.escape(f.to)}"]`);
+      if (!a || !b) return;
+      const p = box(a), q = box(b);
+      const anchorY = (r, offset) => r.t + Math.min(r.h / 2, 34) + offset;
+      let d;
+      if (q.l >= p.r - 2 || q.r <= p.l + 2) {
+        // Ziel rechts (oder links): von der Seitenkante zur Seitenkante, sanft geschwungen
+        const forward = q.l >= p.r - 2;
+        const sx = forward ? p.r : p.l, ex = forward ? q.l - 2 : q.r + 2, sy = anchorY(p, outOffset), ey = anchorY(q, inOffset);
+        const dx = Math.max(24, Math.abs(ex - sx) / 2) * (forward ? 1 : -1);
+        d = `M${sx},${sy} C${sx + dx},${sy} ${ex - dx},${ey} ${ex},${ey}`;
+      } else {
+        // gleiche Spalte: senkrecht von Kante zu Kante
+        const x = (Math.max(p.l, q.l) + Math.min(p.r, q.r)) / 2 + outOffset;
+        const down = q.t >= p.b;
+        const sy = down ? p.b : p.t, ey = down ? q.t - 2 : q.b + 2;
+        d = `M${x},${sy} L${x},${ey}`;
+      }
+      const color = (themeById(src.theme) || { color: '#666666' }).color;
+      const path = svgEl('path', { d, fill: 'none', stroke: color, 'stroke-width': '2', 'marker-end': marker(color) });
+      if (f.type === 'aligns') { path.setAttribute('stroke-dasharray', '6 4'); path.setAttribute('marker-start', marker(color)); }
+      const target = plan.entries.find(x => x.id === f.to);
+      const title = svgEl('title', {});
+      title.textContent = `${numbers.get(src.id)} ${src.title} ${f.type === 'aligns' ? '↔ stimmt ab mit' : '→ liefert an'} ${numbers.get(f.to)} ${target ? target.title : ''}${f.text ? `: ${f.text}` : ''}`;
+      path.append(title);
+      svg.append(path);
+    });
+    grid.prepend(svg);
+  };
+  let arrowTimer = 0;
+  const redrawSoon = () => { clearTimeout(arrowTimer); arrowTimer = setTimeout(drawArrows, 60); };
+  window.addEventListener('resize', redrawSoon);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(redrawSoon);
+  window.addEventListener('beforeprint', drawArrows);
 
   /** Schmale Bildschirme: dieselben Einträge chronologisch untereinander. */
   const renderList = slots => {
@@ -236,6 +324,15 @@
       chip.addEventListener('click', () => { on ? hidden.add(theme.id) : hidden.delete(theme.id); saveFilter(); render(); });
       box.append(chip);
     });
+    if (box.matches('[data-ablauf-filter]')) {
+      const arrows = el('button', 'ablauf-chip ablauf-chip-pfeile' + (showArrows ? '' : ' ist-aus'), 'Übergaben als Pfeile');
+      arrows.type = 'button';
+      arrows.setAttribute('aria-pressed', showArrows ? 'true' : 'false');
+      arrows.addEventListener('click', () => { showArrows = !showArrows; storage(localStorage, ARROWS_KEY, showArrows ? '1' : '0'); render(); });
+      box.append(arrows);
+    } else if (plan.entries.some(e => e.flows.length)) {
+      box.append(el('span', 'ablauf-legende-pfeil', '→ liefert an'), el('span', 'ablauf-legende-pfeil ist-abstimmung', '↔ stimmt ab mit'));
+    }
     if (hidden.size) {
       const all = el('button', 'ablauf-chip ablauf-chip-alle', 'Alle einblenden');
       all.type = 'button';
@@ -294,6 +391,36 @@
     entryForm.querySelector('[data-start-label]').textContent = kind === 'milestone' ? 'Datum' : 'Von';
   };
   entryForm.elements.kind.addEventListener('change', updateKindFields);
+  const flowBox = entryForm.querySelector('[data-ablauf-flows]');
+  const flowRow = (flow = { to: '', type: 'delivers', text: '' }) => {
+    const row = el('div', 'd-flex flex-wrap gap-2 align-items-center');
+    const target = el('select', 'form-select form-select-sm');
+    target.style.maxWidth = '22rem';
+    plan.entries.filter(e => e.kind === 'step' && (!editing || e.id !== editing.id)).forEach(e => {
+      const o = el('option', '', `${numbers.get(e.id)} · ${e.title} (${(sphereById(e.sphere) || { name: '' }).name})`);
+      o.value = e.id;
+      target.append(o);
+    });
+    if (flow.to) target.value = flow.to;
+    const type = el('select', 'form-select form-select-sm');
+    type.style.maxWidth = '11rem';
+    [['delivers', '→ liefert an'], ['aligns', '↔ stimmt ab mit']].forEach(([v, t]) => { const o = el('option', '', t); o.value = v; type.append(o); });
+    type.value = flow.type;
+    const text = el('input', 'form-control form-control-sm');
+    text.placeholder = 'Was, z. B. FI-Klasse 1–3';
+    text.maxLength = 120;
+    text.value = flow.text;
+    text.style.flex = '1 1 12rem';
+    const remove = el('button', 'btn btn-outline-secondary btn-sm', '✕');
+    remove.type = 'button';
+    remove.title = 'Übergabe entfernen';
+    remove.addEventListener('click', () => row.remove());
+    row.dataset.flowRow = '';
+    row.append(type, target, text, remove);
+    row.flowValue = () => ({ to: target.value, type: type.value, text: text.value.trim() });
+    flowBox.append(row);
+  };
+  entryForm.querySelector('[data-ablauf-flow-add]').addEventListener('click', () => flowRow());
   const openEntry = (entry, kind = 'step', sphere = '') => {
     editing = entry;
     const f = entryForm.elements;
@@ -305,6 +432,8 @@
     f.title.value = e.title; f.start.value = e.start; f.end.value = e.end; f.label.value = e.label;
     f.points.value = e.points.join('\n'); f.gets.value = e.gets.join('\n'); f.delivers.value = e.delivers.join('\n');
     entryForm.querySelector('[data-ablauf-delete]').hidden = !entry;
+    flowBox.replaceChildren();
+    (e.flows || []).forEach(f => flowRow(f));
     updateKindFields();
     modal('ablaufEntryModal').show();
   };
@@ -319,7 +448,10 @@
       sphere: kind === 'step' ? f.sphere.value : '', theme: kind === 'pause' ? '' : f.theme.value,
       title: f.title.value.trim(), start: f.start.value, end: kind === 'milestone' ? '' : f.end.value, label: f.label.value.trim(),
       points: kind === 'pause' ? [] : lines(f.points.value), gets: kind === 'step' ? lines(f.gets.value) : [], delivers: kind === 'step' ? lines(f.delivers.value) : [],
+      flows: kind === 'step' ? [...flowBox.querySelectorAll('[data-flow-row]')].map(r => r.flowValue()).filter(x => x.to) : [],
     };
+    // Wird ein Schritt zu Meilenstein oder Pause, entfallen Übergaben, die auf ihn zeigen
+    if (kind !== 'step') plan.entries.forEach(x => { x.flows = x.flows.filter(fl => fl.to !== data.id); });
     if (editing) plan.entries[plan.entries.indexOf(editing)] = data; else plan.entries.push(data);
     if (data.theme) { hidden.delete(data.theme); saveFilter(); }
     savePlan();
@@ -327,6 +459,7 @@
   entryForm.querySelector('[data-ablauf-delete]').addEventListener('click', () => {
     if (!editing || !confirm(`„${editing.title}“ löschen?`)) return;
     plan.entries.splice(plan.entries.indexOf(editing), 1);
+    plan.entries.forEach(x => { x.flows = x.flows.filter(fl => fl.to !== editing.id); });
     savePlan();
   });
 

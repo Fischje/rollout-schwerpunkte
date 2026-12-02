@@ -32,7 +32,7 @@
 
 /* Raster */
 .ablauf-scroll { overflow-x: auto; padding-bottom: 4px; }
-.ablauf-raster { display: grid; column-gap: 8px; min-width: min-content; margin-top: 6px; }
+.ablauf-raster { position: relative; display: grid; column-gap: 26px; min-width: min-content; margin-top: 6px; }
 .ablauf-achse {
   position: relative; padding: 12px 2px 8px; border-top: 3px solid #000;
   border-bottom: 1px solid var(--ablauf-linie); font-size: 12px; color: var(--ablauf-text-2);
@@ -59,6 +59,7 @@
 
 /* Karten */
 .ablauf-karte {
+  position: relative; z-index: 1;
   background: #fff; border: 1px solid var(--ablauf-linie); border-top: 4px solid var(--farbe);
   padding: 8px 9px 9px;
 }
@@ -72,7 +73,7 @@
 .ablauf-karte li { margin: 1px 0; }
 .ablauf-karte li::marker { color: var(--farbe); }
 .ablauf-rolle { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--ablauf-text-3); margin: 5px 0 1px; }
-.ablauf-meilenstein { background: var(--farbe); color: var(--farbe-text); padding: 8px 10px; }
+.ablauf-meilenstein { position: relative; z-index: 1; background: var(--farbe); color: var(--farbe-text); padding: 8px 10px; }
 .ablauf-meilenstein-kopf { display: flex; align-items: baseline; gap: 7px; }
 .ablauf-meilenstein b { font-size: 13.5px; }
 .ablauf-meilenstein p { margin: 3px 0 0; font-size: 12px; }
@@ -139,3 +140,14 @@
   .ablauf-scroll { overflow: visible; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Übergaben: Pfeile zwischen den Karten und Zeilen auf der Karte */
+.ablauf-pfeile { position: absolute; top: 0; left: 0; z-index: 0; pointer-events: none; overflow: visible; }
+.ablauf-pfeile path { pointer-events: stroke; }
+.ablauf-uebergaben { list-style: none; padding-left: 0 !important; margin: 0; }
+.ablauf-uebergaben li { display: flex; align-items: baseline; gap: 4px; }
+.ablauf-uebergabe-art { font-weight: 700; width: 12px; flex: none; color: var(--ablauf-text-2); }
+.ablauf-nr-klein { min-width: 16px; height: 16px; font-size: 10px; margin-right: 2px; flex: none; }
+.ablauf-chip-pfeile { padding-left: 11px; }
+.ablauf-legende-pfeil { font-size: 12px; color: var(--ablauf-text-2); margin-left: 8px; }
+.ablauf-legende-pfeil.ist-abstimmung { border-bottom: 2px dashed var(--ablauf-text-3); }

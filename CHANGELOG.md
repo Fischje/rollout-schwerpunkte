@@ -1,5 +1,14 @@
 # Änderungsverlauf
 
+## 0.1.86
+
+- Ablaufplanung: Übergaben zwischen den Schritten, auch über Sphären hinweg. „Liefert an“ erscheint als Pfeil, „stimmt ab mit“ als gestrichelter Doppelpfeil, in der Farbe des liefernden Schritts. Beim Darüberfahren zeigt der Pfeil, was übergeben wird
+- Übergaben werden im Formular eines Schritts gepflegt: Ziel, Art und kurzer Text. Sie stehen zusätzlich als Zeile „Übergaben“ mit der Nummer des Ziels auf der Karte, damit sie auch auf dem Handy und ohne Pfeile lesbar sind
+- Schalter „Übergaben als Pfeile“ im Filter. Die Legende erklärt die beiden Pfeilarten. Pfeile zu ausgefilterten Schritten entfallen
+- Vorbelegung: Übergaben für den ganzen Ablauf und ein neuer Schritt der FI im September, „Unterstützungsleistungen mit TPL / TP-RO abstimmen“ (stimmt mit dem TPL-Schritt ab). TPL / PL heißt jetzt „Projekte, TP-RO“
+- Wird ein Schritt gelöscht oder zu Meilenstein bzw. Pause, entfallen Übergaben, die auf ihn zeigen
+- Keine Änderung am Datenbankschema
+
 ## 0.1.85
 
 - Ablaufplanung: Meilensteine zeigen nur noch einen erreichten Status, nicht den Beginn einer Phase oder Aufgabe. Der Meilenstein Mitte Dezember lautet in der Vorbelegung jetzt „Projektportfolio aus der Mittelfristplanung bestätigt“ statt „Start der bankfachlichen Rolloutplanung und der ET3-Abgabe“
