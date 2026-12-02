@@ -31,6 +31,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ablauf_save($db,$raw);
             flash('success','Ablaufplanung gespeichert.'); redirect('?page=ablauf');
         }
+        if ($action === 'reset_ablauf_plan') {
+            $db->prepare('DELETE FROM app_settings WHERE key=?')->execute([ABLAUF_PLAN_KEY]);
+            flash('success','Vorbelegung der Ablaufplanung geladen.'); redirect('?page=ablauf');
+        }
         if ($action === 'save_strategic_fields') {
             $update=$db->prepare('UPDATE strategic_fields SET name=? WHERE id=?');
             foreach(strategic_fields($db) as $fieldId=>$oldName)$update->execute([mb_substr(trim((string)($_POST['strategic_field'][$fieldId]??$oldName)),0,120),$fieldId]);

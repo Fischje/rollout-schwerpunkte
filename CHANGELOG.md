@@ -1,5 +1,12 @@
 # Änderungsverlauf
 
+## 0.1.84
+
+- Ablaufplanung: Die Vorbelegung zeigt jetzt die Erstbefüllung. Mitte Dezember 2026 wird das Portfolio aus der Mittelfristplanung festgelegt. Bis Mitte März folgen die bankfachliche Rolloutplanung (endgültige Rolloutobjekte, Klasse A–D) und die ET3 an die FI. März bis Juni laufen die FI-Rolloutplanung und die Auswahl der Schwerpunkte. Im Juli und August kommen die FI-Klassen 1–3 je Rolloutobjekt. Danach werden die Unterstützungsleistungen für die Schwerpunkte bei den TPL abgefragt und die RV sagen die Bereitstellung zu (Termine noch offen)
+- Neu unter „Sphären, Themen, Titel“: „Vorbelegung laden“ ersetzt die gespeicherte Planung nach Rückfrage durch die Vorbelegung
+- Korrektur: Eine Sphäre und ein Thema dürfen dieselbe Kennung haben. Vorher bekam das Thema dabei eine neue Kennung und die Einträge fielen auf das erste Thema zurück
+- Keine Änderung am Datenbankschema
+
 ## 0.1.83
 
 - Neu: Menüpunkt „Ablaufplanung“ mit dem Jahresprozess als Zeitstrahl. Oben steht die Zeitleiste mit Datum, darunter eine Zeile mit den Meilensteinen und danach je Sphäre (DSGV, Verbunddienstleister, FI, DSV, TPL/PL, Projekte, Regionalverbände) eine Bahn mit den Schritten

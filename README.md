@@ -1,4 +1,4 @@
-# Rollout-Schwerpunkte 0.1.83
+# Rollout-Schwerpunkte 0.1.84
 
 Geschützte PHP-/SQLite-Webanwendung zur Planung von Schwerpunkt-Projekten,
 Rolloutobjekten und Unterstützungsleistungen durch FI, DSV und zwölf
@@ -94,8 +94,10 @@ Pausen (z. B. Weihnachten) erscheinen als schraffierte Spalte über alle Bahnen.
 
 Gespeichert wird die ganze Planung als JSON in `app_settings` (Schlüssel
 `ablauf_plan`); das Datenbankschema bleibt unverändert. Ohne gespeicherte
-Planung erscheint die Vorbelegung mit dem Prozess Rolloutportfolio →
-Schwerpunkte 2028. Code: `src/ablaufplanung.php`, `public/assets/ablauf.js`,
+Planung erscheint die Vorbelegung: die Erstbefüllung vom Portfolio Mitte
+Dezember 2026 bis zu den Unterstützungsleistungen für die Schwerpunkte 2028.
+„Vorbelegung laden“ (unter „Sphären, Themen, Titel“) ersetzt die gespeicherte
+Planung nach Rückfrage wieder durch diese Vorbelegung. Code: `src/ablaufplanung.php`, `public/assets/ablauf.js`,
 `public/assets/ablauf.css`.
 
 ## E-Mail-Entwürfe für die RV-Abfrage
@@ -408,7 +410,7 @@ Regel entlang der jeweiligen Klassenreihenfolge.
 
 ## Versionierung
 
-Aktueller Stand: **0.1.83**. Die Version steht ausschließlich im obersten Eintrag
+Aktueller Stand: **0.1.84**. Die Version steht ausschließlich im obersten Eintrag
 von `CHANGELOG.md` und wird oben links angezeigt; ein Klick darauf öffnet den
 Änderungsverlauf. Die dritte Stelle wird bei jeder Auslieferung automatisch
 erhöht; die erste und zweite Stelle nur auf ausdrückliche Anweisung.

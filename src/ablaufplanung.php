@@ -18,47 +18,55 @@ const ABLAUF_PLAN_KEY = 'ablauf_plan';
 const ABLAUF_MAX_ENTRIES = 300;
 const ABLAUF_MAX_LINES = 30;
 
-/** Vorbelegung: der mit dem Nutzer abgestimmte Prozess Rolloutportfolio → Schwerpunkte 2028. */
+/**
+ * Vorbelegung: Erstbefüllung 2027 nach dem Zeitplan des Nutzers (2026-12-02).
+ * Vom Nutzer genannt: Portfolio Mitte Dezember; ET3 an die FI bis März, FI-Rolloutplanung März–Juni; FI-Klassen 1–3
+ * Juli/August; bankfachliche Planung mit endgültigen ROO und Klasse A–D 2–3 Monate nach dem Portfolio; Schwerpunkte
+ * März–Juni; Abfrage der Unterstützungsleistungen bei den TPL nur für die Schwerpunkte. Zeitpunkte mit „offen“ sind
+ * Annahmen (TPL-Abfrage, Bereitstellung durch die RV).
+ */
 function ablauf_default_plan(): array {
+    $step = static fn(string $id, string $sphere, string $theme, string $title, string $start, string $end, string $label, array $points, array $gets, array $delivers): array =>
+        compact('id', 'sphere', 'theme', 'title', 'start', 'end', 'label', 'points', 'gets', 'delivers') + ['kind' => 'step'];
+    $milestone = static fn(string $id, string $theme, string $title, string $date, string $label, array $points): array =>
+        ['id' => $id, 'kind' => 'milestone', 'sphere' => '', 'theme' => $theme, 'title' => $title, 'start' => $date, 'end' => '', 'label' => $label, 'points' => $points, 'gets' => [], 'delivers' => []];
     return [
-        'title' => 'Prozessablauf Rolloutportfolio und Umsetzungsschwerpunkte',
-        'subtitle' => 'Wer liefert welche Daten wann – Start Mitte Dezember 2026, Portfolio fertig Ende Januar 2027',
+        'title' => 'Erstbefüllung Rolloutplanung und Schwerpunkte 2028',
+        'subtitle' => 'Vom Portfolio Mitte Dezember 2026 bis zu den Unterstützungsleistungen für die Schwerpunkte',
         'spheres' => [
             ['id' => 'dsgv', 'name' => 'Rolloutmanagement', 'detail' => 'DSGV'],
-            ['id' => 'vdl', 'name' => 'Verbunddienstleister', 'detail' => 'FI, DSV, S-Rating …'],
+            ['id' => 'tpl', 'name' => 'TPL / PL', 'detail' => 'Projekte'],
             ['id' => 'fi', 'name' => 'FI', 'detail' => ''],
             ['id' => 'dsv', 'name' => 'DSV', 'detail' => ''],
-            ['id' => 'tpl', 'name' => 'TPL / PL', 'detail' => 'alle Projekte'],
-            ['id' => 'projekte', 'name' => 'Projekte', 'detail' => ''],
+            ['id' => 'vdl', 'name' => 'Weitere VDL', 'detail' => 'S-Rating …'],
             ['id' => 'rv', 'name' => 'Regionalverbände', 'detail' => '12 RV'],
         ],
         'themes' => [
-            ['id' => 'report', 'name' => 'Rolloutreport', 'color' => '#ee0000'],
+            ['id' => 'report', 'name' => 'Portfolio und bankfachliche Planung', 'color' => '#ee0000'],
+            ['id' => 'fi', 'name' => 'FI-Planung', 'color' => '#ff8f00'],
             ['id' => 'schwerpunkte', 'name' => 'Schwerpunkte', 'color' => '#2c57d2'],
+            ['id' => 'leistungen', 'name' => 'Unterstützungsleistungen', 'color' => '#9b348e'],
             ['id' => 'roap', 'name' => 'Termine RO-AP', 'color' => '#009864'],
         ],
         'hints' => [
-            ['title' => 'Mehrjährige Projekte', 'text' => 'Laufende Rolloutobjekte werden fortgeschrieben, nicht neu erfasst. VDL und TPL/PL prüfen sie nur und ergänzen neue Objekte. Die Regionalverbände entscheiden jedes Jahr über alle im Zieljahr aktiven Rolloutobjekte.'],
-            ['title' => 'Reihenfolge', 'text' => 'Kataloge → Rolloutobjekte und VDL-Leistungen → zentrale und regionale Leistungen durch TPL/PL → Auswahl durch die RV. Jeder Schritt baut auf den Daten des vorigen auf.'],
+            ['title' => 'Kritischer Punkt', 'text' => 'Die Schwerpunkte werden März bis Juni festgelegt. Zu diesem Zeitpunkt stehen die endgültigen Rolloutobjekte erst ab Mitte März fest, die FI-Planung läuft noch und die FI-Klassen kommen erst im Juli/August. Ausgewählt wird also ohne Planung der Unterstützungsleistungen.'],
+            ['title' => 'Mehrjährige Projekte', 'text' => 'Laufende Rolloutobjekte werden fortgeschrieben, nicht neu erfasst. Die Schwerpunkte werden jedes Jahr über alle im Zieljahr aktiven Rolloutobjekte gewählt.'],
+            ['title' => 'Annahmen', 'text' => 'Die Termine für die TPL-Abfrage der Unterstützungsleistungen und für die Bereitstellung durch die RV sind noch offen.'],
         ],
         'entries' => [
-            ['id' => 'portfolio', 'kind' => 'step', 'sphere' => 'dsgv', 'theme' => 'report', 'title' => 'Portfolio fortschreiben', 'start' => '2026-12-01', 'end' => '2026-12-11', 'label' => 'bis 11.12.',
-                'points' => ['neue Projekte anlegen', 'mehrjährige fortschreiben', 'beendete abschließen'], 'gets' => [], 'delivers' => []],
-            ['id' => 'kataloge', 'kind' => 'step', 'sphere' => 'vdl', 'theme' => 'report', 'title' => 'Leistungskataloge abfragen und abstimmen', 'start' => '2026-12-14', 'end' => '2026-12-23', 'label' => '',
-                'points' => ['FI und DSV: Katalog mit DSGV abstimmen'], 'gets' => ['bisherigen Katalog'], 'delivers' => ['Leistungen mit Beschreibung, Klasse, Termin relevant']],
-            ['id' => 'weihnachten', 'kind' => 'pause', 'sphere' => '', 'theme' => '', 'title' => 'Weihnachtspause', 'start' => '2026-12-24', 'end' => '2027-01-03', 'label' => '',
-                'points' => [], 'gets' => [], 'delivers' => []],
-            ['id' => 'portfolio-vdl', 'kind' => 'step', 'sphere' => 'vdl', 'theme' => 'report', 'title' => 'Portfolio ergänzen', 'start' => '2027-01-04', 'end' => '2027-01-15', 'label' => '',
-                'points' => [], 'gets' => ['Projektportfolio + abgestimmte Kataloge'], 'delivers' => ['eigene Rolloutobjekte mit VDL-Klasse', 'Leistungen aus eigenem Katalog', 'Rolloutplanung (Zeitraum)']],
-            ['id' => 'tpl-leistungen', 'kind' => 'step', 'sphere' => 'tpl', 'theme' => 'report', 'title' => 'Leistungen je Rolloutobjekt festlegen', 'start' => '2027-01-18', 'end' => '2027-01-29', 'label' => '',
-                'points' => [], 'gets' => ['Projekt mit Rolloutobjekten und VDL-Leistungen'], 'delivers' => ['Rolloutobjekte: Zeitraum, Klasse Bankfachlich', 'zentrale Leistungen (Projekt)', 'regional umzusetzende Leistungen']],
-            ['id' => 'portfolio-fertig', 'kind' => 'milestone', 'sphere' => '', 'theme' => 'report', 'title' => 'Portfolio fertig', 'start' => '2027-01-29', 'end' => '', 'label' => '',
-                'points' => ['Grundlage für den Rolloutreport'], 'gets' => [], 'delivers' => []],
-            ['id' => 'rv-abfrage', 'kind' => 'step', 'sphere' => 'rv', 'theme' => 'schwerpunkte', 'title' => 'Schwerpunkte wählen und Unterstützung zusagen', 'start' => '2027-02-01', 'end' => '2027-05-31', 'label' => 'Feb.–Mai 2027',
-                'points' => [], 'gets' => ['alle 2028 aktiven Rolloutobjekte (neu und fortgeführt) mit ihren regional umzusetzenden Leistungen', 'Vorjahresangaben als Vorschlag'],
-                'delivers' => ['Auswahl der Schwerpunkte', 'Bereitstellung (selbst, anderer RV, extern, keine), Termin, Ansprechpartner']],
-            ['id' => 'festlegung', 'kind' => 'milestone', 'sphere' => '', 'theme' => 'schwerpunkte', 'title' => 'Festlegung Schwerpunkte 2028', 'start' => '2027-06-30', 'end' => '', 'label' => 'Mitte 2027',
-                'points' => ['Umsetzungsschwerpunkte 2028 mit regionaler Unterstützung'], 'gets' => [], 'delivers' => []],
+            $step('portfolio', 'dsgv', 'report', 'Portfolio aus der Mittelfristplanung festlegen', '2026-12-01', '2026-12-15', 'Anfang–Mitte Dez.', [], ['Mittelfristplanung'], ['bestätigtes Projektportfolio']),
+            $milestone('portfolio-fest', 'report', 'Portfolio festgelegt', '2026-12-15', 'Mitte Dez. 2026', ['Start der bankfachlichen Rolloutplanung und der ET3-Abgabe']),
+            $step('bankfachlich', 'tpl', 'report', 'Bankfachliche Rolloutplanung', '2026-12-16', '2027-03-15', 'Mitte Dez.–Mitte März', ['2–3 Monate nach Bestätigung des Portfolios'], ['bestätigtes Portfolio'], ['endgültige Rolloutobjekte mit Zeitraum', 'bankfachliche RO-Klasse A–D (wird festgeschrieben)']),
+            $step('et3', 'tpl', 'fi', 'ET3 an die FI abgeben', '2026-12-16', '2027-03-15', 'Mitte Dez.–Mitte März', [], [], ['ET3 an die FI']),
+            $milestone('roo-fest', 'report', 'Rolloutobjekte und Klasse A–D festgeschrieben', '2027-03-15', 'Mitte März 2027', ['spätestens 3 Monate nach dem Portfolio']),
+            $step('fi-planung', 'fi', 'fi', 'Planung des FI-Rollouts', '2027-03-16', '2027-06-30', 'März–Juni 2027', [], ['ET3 der Projekte'], ['FI-Rolloutplanung']),
+            $step('auswahl', 'rv', 'schwerpunkte', 'Schwerpunkte auswählen', '2027-03-16', '2027-06-30', 'März–Juni 2027', ['ohne Planung der Unterstützungsleistungen', 'FI-Klassen liegen noch nicht vor'], ['Rolloutobjekte mit Zeitraum und Klasse A–D'], ['Auswahl der Schwerpunkte']),
+            $milestone('schwerpunkte-fest', 'schwerpunkte', 'Schwerpunkte 2028 festgelegt', '2027-06-30', 'Ende Juni 2027', []),
+            $step('roo-liste', 'dsgv', 'fi', 'Liste aller Rolloutobjekte an die FI', '2027-07-01', '2027-08-31', 'Juli–Aug. 2027', [], [], ['Liste aller Rolloutobjekte']),
+            $step('fi-klassen', 'fi', 'fi', 'VDL-Klasse 1–3 je Rolloutobjekt', '2027-07-01', '2027-08-31', 'Juli–Aug. 2027', [], ['Liste aller Rolloutobjekte'], ['FI-Klasse 1–3 je Rolloutobjekt']),
+            $milestone('fi-klassen-fest', 'fi', 'FI-Klassen festgelegt', '2027-08-31', 'Ende Aug. 2027', []),
+            $step('tpl-leistungen', 'tpl', 'leistungen', 'Unterstützungsleistungen für die Schwerpunkte festlegen', '2027-09-01', '2027-09-30', 'ab Sept. 2027 (offen)', ['nur für die Schwerpunkte', 'bankfachliche Leistungen wären schon ab Juli möglich'], ['Schwerpunkte mit Klasse A–D und FI-Klasse'], ['bankfachliche Leistungen (zentral/regional)', 'Leistungen der VDL']),
+            $step('rv-bereitstellung', 'rv', 'leistungen', 'Bereitstellung der regionalen Leistungen zusagen', '2027-10-01', '2027-11-30', 'ab Okt. 2027 (offen)', [], ['regional umzusetzende Leistungen der Schwerpunkte'], ['Bereitstellung (selbst, anderer RV, extern, keine), Termin, Ansprechpartner']),
         ],
     ];
 }
@@ -110,17 +118,18 @@ function ablauf_date(mixed $value): string {
 
 /** Prüft und bereinigt eine Planung (aus der Datenbank oder vom Browser). */
 function ablauf_normalize(array $raw): array {
-    $used = [];
+    // Kennungen müssen nur innerhalb ihrer Art eindeutig sein (Sphäre „fi“ und Thema „fi“ dürfen gleich heißen)
+    $used = ['spheres' => [], 'themes' => [], 'entries' => []];
     $spheres = [];
     foreach (array_slice((array)($raw['spheres'] ?? []), 0, 40) as $sphere) {
         if (!is_array($sphere) || ($name = ablauf_text($sphere['name'] ?? '', 80)) === '') continue;
-        $spheres[] = ['id' => ablauf_id($sphere['id'] ?? '', $used, 's'), 'name' => $name, 'detail' => ablauf_text($sphere['detail'] ?? '', 120)];
+        $spheres[] = ['id' => ablauf_id($sphere['id'] ?? '', $used['spheres'], 's'), 'name' => $name, 'detail' => ablauf_text($sphere['detail'] ?? '', 120)];
     }
     $themes = [];
     foreach (array_slice((array)($raw['themes'] ?? []), 0, 30) as $theme) {
         if (!is_array($theme) || ($name = ablauf_text($theme['name'] ?? '', 80)) === '') continue;
         $color = strtolower((string)($theme['color'] ?? ''));
-        $themes[] = ['id' => ablauf_id($theme['id'] ?? '', $used, 't'), 'name' => $name, 'color' => preg_match('/^#[0-9a-f]{6}$/', $color) ? $color : '#666666'];
+        $themes[] = ['id' => ablauf_id($theme['id'] ?? '', $used['themes'], 't'), 'name' => $name, 'color' => preg_match('/^#[0-9a-f]{6}$/', $color) ? $color : '#666666'];
     }
     $hints = [];
     foreach (array_slice((array)($raw['hints'] ?? []), 0, 10) as $hint) {
@@ -147,7 +156,7 @@ function ablauf_normalize(array $raw): array {
         if ($kind === 'pause') $theme = '';
         elseif (!in_array($theme, $themeIds, true)) $theme = $themeIds[0] ?? '';
         $entries[] = [
-            'id' => ablauf_id($entry['id'] ?? '', $used, 'e'), 'kind' => $kind, 'sphere' => $sphere, 'theme' => $theme,
+            'id' => ablauf_id($entry['id'] ?? '', $used['entries'], 'e'), 'kind' => $kind, 'sphere' => $sphere, 'theme' => $theme,
             'title' => $title, 'start' => $start, 'end' => $end, 'label' => ablauf_text($entry['label'] ?? '', 60),
             'points' => ablauf_lines($entry['points'] ?? []),
             'gets' => $kind === 'step' ? ablauf_lines($entry['gets'] ?? []) : [],
@@ -235,8 +244,9 @@ function render_ablauf(PDO $db, array $config): void {
     </div>
     <p class="small text-secondary mt-3 mb-0">Sphären und Themen lassen sich nur löschen, wenn kein Eintrag sie mehr nutzt.</p>
   </div>
-  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Abbrechen</button><button class="btn btn-primary">Übernehmen und speichern</button></div>
+  <div class="modal-footer"><button type="submit" form="ablaufResetForm" class="btn btn-outline-danger me-auto" data-confirm="Die aktuelle Planung wird vollständig durch die Vorbelegung (Erstbefüllung) ersetzt. Fortfahren?">Vorbelegung laden</button><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Abbrechen</button><button class="btn btn-primary">Übernehmen und speichern</button></div>
 </form></div></div>
+<form method="post" id="ablaufResetForm" hidden><?= csrf_field() ?><input type="hidden" name="action" value="reset_ablauf_plan"></form>
 <script src="assets/ablauf.js?v=<?= rawurlencode((string)$config['app_version']) ?>"></script>
 <?php }
 
