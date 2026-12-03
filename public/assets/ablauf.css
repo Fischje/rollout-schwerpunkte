@@ -153,3 +153,45 @@
 .ablauf-chip-pfeile { padding-left: 11px; }
 .ablauf-legende-pfeil { font-size: 12px; color: var(--ablauf-text-2); margin-left: 8px; }
 .ablauf-legende-pfeil.ist-abstimmung { border-bottom: 2px dashed var(--ablauf-text-3); }
+
+/* Spuren je Dienstleister innerhalb eines Prozesses */
+.ablauf { --ablauf-spur-breite: 76px; }
+.ablauf-spur {
+  position: sticky; left: var(--ablauf-bahn-breite); z-index: 2; background: #fff;
+  padding: 6px 6px; margin: -3px 0; font-size: 11px; font-weight: 700; color: var(--ablauf-text-2);
+  border-top: 1px dashed var(--ablauf-linie); border-right: 1px solid var(--ablauf-linie);
+}
+.ablauf-spur.ist-erste { border-top-color: transparent; }
+.ablauf-spur-linie { border-top: 1px dashed var(--ablauf-linie); margin-top: -3px; pointer-events: none; }
+
+/* Ansicht „Übersicht“: kompakte Kästchen mit Balken in echter Länge */
+.ablauf-raster.ist-uebersicht { row-gap: 4px; }
+.ablauf-karte.ist-kompakt { border: 0; background: rgba(255, 255, 255, .9); padding: 0 4px 3px 0; margin: 0 2px; }
+.ablauf-balken { height: 8px; min-width: 6px; background: var(--farbe); border-radius: 4px; margin-bottom: 4px; }
+.ablauf-karte.ist-kompakt h3 { font-size: 12.5px; margin: 0 0 2px; }
+.ablauf-karte.ist-kompakt .ablauf-nr { min-width: 17px; height: 17px; font-size: 10.5px; margin-right: 4px; }
+.ablauf-karte.ist-kompakt .ablauf-karte-kopf { margin: 0; gap: 3px; }
+.ablauf-karte.ist-kompakt .ablauf-datum { font-size: 10.5px; }
+.ablauf-karte.ist-kompakt .ablauf-dl { font-size: 9.5px; line-height: 14px; padding: 0 4px; }
+.ablauf-raster.ist-uebersicht .ablauf-meilenstein { padding: 5px 8px; }
+.ablauf-raster.ist-uebersicht .ablauf-meilenstein b { font-size: 12px; }
+.ablauf-raster.ist-uebersicht .ablauf-meilenstein p { display: none; }
+.ablauf-chip-schalter { padding-left: 11px; }
+.ablauf-chip-schalter.ist-an { background: #000; border-color: #000; color: #fff; }
+.ablauf-chip-titel-abstand { margin-left: 10px; }
+
+/* Detailfenster */
+.ablauf-dialog { border: 0; padding: 18px 18px 16px; width: min(460px, calc(100vw - 32px)); box-shadow: 0 8px 30px rgba(0, 0, 0, .25); font-size: 13px; line-height: 1.32; }
+.ablauf-dialog::backdrop { background: rgba(0, 0, 0, .35); }
+.ablauf-dialog .ablauf-karte { margin: 0; }
+.ablauf-dialog-prozess { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #666; margin: 0 28px 6px 0; }
+.ablauf-dialog-zu { position: absolute; top: 8px; right: 10px; border: 0; background: none; font-size: 16px; cursor: pointer; color: #444; }
+
+/* Druck in der Übersicht: Details als Anhang hinter dem Raster */
+@media print {
+  .ablauf.ist-uebersicht .ablauf-liste { display: block; break-before: page; }
+  .ablauf.ist-uebersicht .ablauf-liste::before { content: "Details zu den Schritten"; display: block; font-size: 18px; color: #ee0000; }
+  .ablauf-liste .ablauf-karte { break-inside: avoid; }
+  .ablauf-ausserhalb { display: none; }
+}
+.ablauf-karte.ist-kompakt.ist-mehrspurig { align-self: stretch; box-shadow: inset 2px 0 0 color-mix(in srgb, var(--farbe) 45%, transparent); padding-left: 4px; }

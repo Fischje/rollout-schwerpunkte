@@ -1,10 +1,13 @@
 /*
  * Ablaufplanung: zeichnet den Zeitstrahl aus der Planung (JSON im Seitenquelltext).
  * - X-Achse: Monatsraster (Startmonat und Anzahl Monate aus der Planung), intern in Halbmonaten.
- * - Zeilen: eine je Prozess; zeitlich überlappende Kästchen eines Prozesses stehen untereinander.
+ * - Zeilen: eine je Prozess, darin auf Wunsch eine Spur je Dienstleister; zeitlich überlappende Kästchen
+ *   stehen untereinander, ein Schritt mehrerer Dienstleister reicht über deren Spuren.
+ * - Ansicht „Übersicht“: schmale Balken in echter Länge mit Titel, Details per Klick im Fenster;
+ *   Ansicht „Details“: volle Karten mit Stichpunkten und Übergaben.
  * - Oben eine Zeile mit Meilensteinen, Pausen schraffiert über alle Zeilen, Linie für „heute“.
  * - Übergaben als Pfeile zwischen Kästchen (auch zwischen Prozessen).
- * - Filter: Prozesse ein-/ausblenden, Pfeile ein-/ausblenden (je Browser gemerkt).
+ * - Filter: Prozesse, Pfeile, Ansicht und Spuren umschalten (je Browser gemerkt).
  * Auf der Menüseite zusätzlich Bearbeitung; gespeichert wird die ganze Planung über ein Formular,
  * der Server prüft und bereinigt sie (src/ablaufplanung.php).
  */
@@ -17,6 +20,8 @@
   const HIDDEN_KEY = 'ablauf-ausgeblendete-prozesse';
   const EDIT_KEY = 'ablauf-bearbeiten';
   const ARROWS_KEY = 'ablauf-pfeile';
+  const VIEW_KEY = 'ablauf-ansicht';
+  const SWIM_KEY = 'ablauf-spuren';
   const PALETTE = ['#ee0000', '#2c57d2', '#009864', '#ff8f00', '#9b348e', '#00acd3', '#ffc900', '#444444'];
   const MIN_SPAN = 4; // Mindestbreite eines Kästchens in Halbmonaten (2 Monate), damit der Text lesbar bleibt
   const MONTHS = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sept.', 'Okt.', 'Nov.', 'Dez.'];
@@ -32,6 +37,8 @@
   try { hidden = new Set(JSON.parse(storage(localStorage, HIDDEN_KEY) || '[]')); } catch (e) { hidden = new Set(); }
   let editMode = editable && storage(sessionStorage, EDIT_KEY) === '1';
   let showArrows = storage(localStorage, ARROWS_KEY) !== '0';
+  let overview = storage(localStorage, VIEW_KEY) !== 'details';
+  let swimlanes = storage(localStorage, SWIM_KEY) !== '0';
   plan.entries.forEach(e => { e.flows = e.flows || []; e.actors = e.actors || []; });
 
   // ---------- Hilfen ----------
@@ -105,7 +112,28 @@
     li.title = `${numbers.get(other.id)} ${other.title}`;
     return li;
   };
-  const card = entry => {
+  /** Kompaktes Kästchen der Übersicht: Balken in echter Länge, darunter Nummer, Titel, Datum und DL. */
+  const compactCard = (entry, barLeft, barWidth) => {
+    const color = colorOf(entry);
+    const node = el('article', 'ablauf-karte ist-kompakt');
+    node.style.setProperty('--farbe', color);
+    node.style.setProperty('--farbe-text', textColor(color));
+    const bar = el('div', 'ablauf-balken');
+    bar.style.marginLeft = `${barLeft}%`;
+    bar.style.width = `${barWidth}%`;
+    node.append(bar);
+    const h = el('h3');
+    h.append(el('span', 'ablauf-nr', numbers.get(entry.id)), document.createTextNode(entry.title));
+    node.append(h);
+    const meta = el('div', 'ablauf-karte-kopf');
+    meta.append(el('span', 'ablauf-datum', dateText(entry)));
+    entry.actors.forEach(id => { const a = actorById(id); if (a) meta.append(el('span', 'ablauf-dl', a.name)); });
+    node.append(meta);
+    node.dataset.entry = entry.id;
+    makeClickable(node, entry, true);
+    return node;
+  };
+  const card = (entry, inDialog = false) => {
     const color = colorOf(entry);
     const node = el('article', 'ablauf-karte');
     node.style.setProperty('--farbe', color);
@@ -134,8 +162,7 @@
       ...outgoing.filter(([, f]) => f.type === 'aligns').map(([t, f]) => flowItem('↔', t, f.text, f.type)),
       ...incoming.filter(([, f]) => f.type === 'aligns').map(([src, f]) => flowItem('↔', src, f.text, f.type)),
     ]);
-    node.dataset.entry = entry.id;
-    makeEditable(node, entry);
+    if (!inDialog) { node.dataset.entry = entry.id; makeClickable(node, entry, false); }
     return node;
   };
   const milestone = entry => {
@@ -148,17 +175,92 @@
     head.lastChild.append(el('span', 'ablauf-meilenstein-datum', dateText(entry)), el('b', '', entry.title));
     node.append(head);
     entry.points.forEach(p => node.append(el('p', '', p)));
-    makeEditable(node, entry);
+    makeClickable(node, entry, false);
     return node;
   };
-  const makeEditable = (node, entry) => {
-    if (!editMode) return;
+  /** Bearbeitungsmodus: Klick öffnet das Formular; Übersicht: Klick zeigt die Details im Fenster. */
+  const makeClickable = (node, entry, details) => {
+    if (!editMode && !details) return;
     node.classList.add('ablauf-klickbar');
     node.tabIndex = 0;
-    node.title = 'Klicken zum Bearbeiten';
-    const open = () => openEntry(entry);
+    node.title = editMode ? 'Klicken zum Bearbeiten' : 'Klicken für Details';
+    const open = () => (editMode ? openEntry(entry) : showDetails(entry));
     node.addEventListener('click', open);
     node.addEventListener('keydown', ev => { if (ev.key === 'Enter') open(); });
+  };
+
+  // ---------- Detailfenster (Übersicht) ----------
+  let dialog = null;
+  const showDetails = entry => {
+    if (!dialog) {
+      dialog = el('dialog', 'ablauf-dialog');
+      dialog.addEventListener('click', ev => { if (ev.target === dialog) dialog.close(); });
+      document.body.append(dialog);
+    }
+    const close = el('button', 'ablauf-dialog-zu', '✕');
+    close.type = 'button';
+    close.title = 'Schließen';
+    close.addEventListener('click', () => dialog.close());
+    const process = processById(entry.process);
+    dialog.replaceChildren(close, el('div', 'ablauf-dialog-prozess', process ? process.name : ''), card(entry, true));
+    dialog.showModal();
+  };
+
+  // ---------- Zeilen und Spuren ----------
+  const halfPx = () => parseFloat(getComputedStyle(root).getPropertyValue('--ablauf-halbmonat')) || 40;
+  /** Platz für Titel und Kennzeichen eines kompakten Kästchens in Halbmonaten. */
+  const labelSlots = entry => {
+    const title = entry.title.length * 7 + 28;
+    const meta = dateText(entry).length * 6 + entry.actors.reduce((w, id) => w + (actorById(id) || { name: '' }).name.length * 6.5 + 16, 0);
+    return Math.ceil(Math.min(230, Math.max(120, title * 0.55, meta)) / halfPx());
+  };
+  /**
+   * Verteilt die Kästchen eines Prozesses auf Zeilen. Mit Spuren bekommt jeder beteiligte Dienstleister
+   * eigene Zeilen; ein Schritt mehrerer Dienstleister reicht über deren Spuren, solange dort frei ist,
+   * sonst steht er in der Spur des ersten.
+   */
+  const layoutRows = items => {
+    if (!swimlanes) {
+      const total = pack(items);
+      items.forEach(i => { i.r0 = i.lane; i.r1 = i.lane + 1; });
+      return { lanes: [], total };
+    }
+    let used = plan.actors.filter(a => items.some(i => i.entry.actors.includes(a.id)));
+    let forced = new Set();
+    for (;;) {
+      const ends = used.map(() => []);
+      const singles = [], multis = [];
+      items.forEach(i => {
+        const ix = i.entry.actors.map(id => used.findIndex(a => a.id === id)).filter(x => x >= 0).sort((a, b) => a - b);
+        i.ix = ix.length ? ix : [0];
+        (i.ix.length > 1 && !forced.has(i.entry.id) ? multis : singles).push(i);
+      });
+      singles.forEach(i => {
+        const lanes = ends[i.ix[0]];
+        let l = lanes.findIndex(end => end <= i.s);
+        if (l < 0) { l = lanes.length; lanes.push(0); }
+        lanes[l] = i.e;
+        i.sub = l;
+      });
+      const starts = [];
+      let total = 0;
+      used.forEach((_, k) => { starts[k] = total; total += Math.max(1, ends[k].length); });
+      singles.forEach(i => { i.r0 = starts[i.ix[0]] + i.sub; i.r1 = i.r0 + 1; });
+      const placed = [...singles];
+      const conflict = multis.find(i => {
+        const last = i.ix[i.ix.length - 1];
+        i.r0 = starts[i.ix[0]];
+        i.r1 = starts[last] + Math.max(1, ends[last].length);
+        if (placed.some(p => p.r0 < i.r1 && i.r0 < p.r1 && p.s < i.e && i.s < p.e)) return true;
+        placed.push(i);
+        return false;
+      });
+      // Spuren ohne eigenes Kästchen (nur in Schritten anderer Spuren genannt) entfallen; die DL stehen ja am Kästchen
+      const hosts = new Set([...singles.map(i => i.ix[0]), ...multis.flatMap(i => i.ix)]);
+      if (!conflict && hosts.size < used.length) { used = used.filter((_, k) => hosts.has(k)); forced = new Set(); continue; }
+      if (!conflict) return { lanes: used.map((actor, k) => ({ actor, row: starts[k], rows: Math.max(1, ends[k].length) })), total: Math.max(1, total) };
+      forced.add(conflict.entry.id);
+    }
   };
 
   // ---------- Zeichnen ----------
@@ -172,25 +274,37 @@
 
     const ax = axis();
     const visible = plan.entries.filter(isVisible);
-    const placed = visible.map(entry => ({ entry, ...(span(ax, entry, entry.kind === 'pause' ? 1 : MIN_SPAN) || { s: -1, e: -1 }) }));
+    const placed = visible.map(entry => {
+      const compact = overview && entry.kind === 'step';
+      const real = span(ax, entry, entry.kind === 'pause' || compact ? 1 : MIN_SPAN);
+      if (!real) return { entry, s: -1, e: -1 };
+      if (!compact) return { entry, ...real };
+      // Übersicht: Balken in echter Länge, das Kästchen ist so breit wie Balken bzw. Beschriftung
+      const width = Math.min(ax.total, Math.max(real.e - real.s, labelSlots(entry)));
+      const boxStart = Math.min(real.s, ax.total - width);
+      return { entry, s: boxStart, e: boxStart + width, barLeft: (real.s - boxStart) / width * 100, barWidth: (real.e - real.s) / width * 100 };
+    });
     const inRange = placed.filter(p => p.s >= 0);
     const outside = placed.length - inRange.length;
     const grid = root.querySelector('[data-ablauf-grid]');
     grid.replaceChildren();
+    grid.classList.toggle('ist-uebersicht', overview);
+    root.classList.toggle('ist-uebersicht', overview);
     const hasContent = inRange.some(p => p.entry.kind !== 'pause');
     root.querySelector('[data-ablauf-empty]').hidden = hasContent || editMode;
     renderOutsideNote(outside);
     renderList(inRange);
     if (!hasContent && !editMode) return;
 
-    grid.style.gridTemplateColumns = `var(--ablauf-bahn-breite) repeat(${ax.total}, minmax(var(--ablauf-halbmonat), 1fr))`;
+    const first = swimlanes ? 3 : 2; // Spalte 1 = Prozess, ggf. Spalte 2 = Dienstleister
+    grid.style.gridTemplateColumns = `var(--ablauf-bahn-breite) ${swimlanes ? 'var(--ablauf-spur-breite) ' : ''}repeat(${ax.total}, minmax(var(--ablauf-halbmonat), 1fr))`;
     const place = (node, colStart, colEnd, rowStart, rowEnd) => {
       node.style.gridColumn = `${colStart} / ${colEnd}`;
       node.style.gridRow = `${rowStart} / ${rowEnd}`;
       grid.append(node);
       return node;
     };
-    const col = s => s + 2; // Spalte 1 = Beschriftung
+    const col = s => s + first;
 
     // Zeile 1 und 2: Jahre und Monate
     for (let i = 0; i < ax.months;) {
@@ -203,7 +317,7 @@
     for (let i = 0; i < ax.months; i++) {
       place(el('div', 'ablauf-monat', MONTHS[(ax.m0 - 1 + i) % 12]), col(i * 2), col(i * 2 + 2), 2, 3);
     }
-    place(el('div', 'ablauf-ecke'), 1, 2, 1, 3);
+    place(el('div', 'ablauf-ecke'), 1, first, 1, 3);
 
     let row = 3;
     const bodyStart = row;
@@ -212,7 +326,7 @@
     const stones = inRange.filter(p => p.entry.kind === 'milestone');
     if (stones.length || editMode) {
       const lanes = pack(stones);
-      blocks.push({ label: 'Meilensteine', cls: 'ist-meilensteine', row, lanes });
+      blocks.push({ label: 'Meilensteine', cls: 'ist-meilensteine', row, lanes, spurs: [] });
       stones.forEach(p => place(milestone(p.entry), col(p.s), col(p.e), row + p.lane, row + p.lane + 1));
       row += lanes;
     }
@@ -221,17 +335,25 @@
       if (hidden.has(process.id)) return;
       const steps = inRange.filter(p => p.entry.kind === 'step' && p.entry.process === process.id);
       if (!steps.length && !editMode) return;
-      const lanes = pack(steps);
-      blocks.push({ label: process.name, process, row, lanes });
-      steps.forEach(p => place(card(p.entry), col(p.s), col(p.e), row + p.lane, row + p.lane + 1));
-      row += lanes;
+      const layout = layoutRows(steps);
+      blocks.push({ label: process.name, process, row, lanes: layout.total, spurs: layout.lanes });
+      steps.forEach(p => {
+        const node = place(p.barWidth === undefined ? card(p.entry) : compactCard(p.entry, p.barLeft, p.barWidth), col(p.s), col(p.e), row + p.r0, row + p.r1);
+        if (p.r1 - p.r0 > 1) node.classList.add('ist-mehrspurig'); // reicht über mehrere Spuren
+      });
+      row += layout.total;
     });
     const bodyEnd = row;
 
     // Hintergrund: Zeilenbänder, Monatslinien, Beschriftungen
     blocks.forEach(block => {
       const band = place(el('div', 'ablauf-band ' + (block.cls || '')), 2, col(ax.total), block.row, block.row + block.lanes);
-      const label = place(el('div', 'ablauf-bahn ' + (block.cls || '')), 1, 2, block.row, block.row + block.lanes);
+      const label = place(el('div', 'ablauf-bahn ' + (block.cls || '')), 1, block.spurs.length ? 2 : first, block.row, block.row + block.lanes);
+      block.spurs.forEach((spur, k) => {
+        const node = place(el('div', 'ablauf-spur' + (k ? '' : ' ist-erste'), spur.actor.name), 2, 3, block.row + spur.row, block.row + spur.row + spur.rows);
+        node.title = spur.actor.detail || spur.actor.name;
+        if (k) place(el('div', 'ablauf-spur-linie'), 3, col(ax.total), block.row + spur.row, block.row + spur.row + spur.rows);
+      });
       label.append(el('b', '', block.label));
       if (block.process) {
         band.style.setProperty('--farbe', block.process.color);
@@ -249,7 +371,7 @@
     inRange.filter(p => p.entry.kind === 'pause').forEach(p => {
       const node = place(el('div', 'ablauf-pause'), col(p.s), col(p.e), bodyStart, bodyEnd);
       node.append(el('span', '', `${p.entry.title} ${rangeText(p.entry.start, p.entry.end)}`));
-      makeEditable(node, p.entry);
+      makeClickable(node, p.entry, false);
     });
     // Linie „heute“
     const today = new Date();
@@ -309,6 +431,18 @@
       arrows.setAttribute('aria-pressed', showArrows ? 'true' : 'false');
       arrows.addEventListener('click', () => { showArrows = !showArrows; storage(localStorage, ARROWS_KEY, showArrows ? '1' : '0'); render(); });
       box.append(arrows);
+      const toggleChip = (text, on, title, onClick) => {
+        const chip = el('button', 'ablauf-chip ablauf-chip-schalter' + (on ? ' ist-an' : ''), text);
+        chip.type = 'button';
+        chip.title = title;
+        chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+        chip.addEventListener('click', onClick);
+        return chip;
+      };
+      box.append(el('span', 'ablauf-chip-titel ablauf-chip-titel-abstand', 'Ansicht:'),
+        toggleChip('Übersicht', overview, 'Kompakte Balken, Details per Klick', () => { overview = true; storage(localStorage, VIEW_KEY, 'uebersicht'); render(); }),
+        toggleChip('Details', !overview, 'Volle Karten mit Stichpunkten und Übergaben', () => { overview = false; storage(localStorage, VIEW_KEY, 'details'); render(); }),
+        toggleChip('Spuren je Dienstleister', swimlanes, 'Innerhalb jedes Prozesses eine Zeile je Dienstleister', () => { swimlanes = !swimlanes; storage(localStorage, SWIM_KEY, swimlanes ? '1' : '0'); render(); }));
     } else if (plan.entries.some(e => e.flows.length)) {
       box.append(el('span', 'ablauf-legende-pfeil', '→ liefert an'), el('span', 'ablauf-legende-pfeil ist-abstimmung', '↔ stimmt ab mit'), el('span', 'ablauf-legende-pfeil', '◆ Meilenstein = erreichter Status'));
     }
@@ -363,8 +497,9 @@
     const spread = (counts, seen, id) => { const i = seen.get(id) || 0; seen.set(id, i + 1); return (i - ((counts.get(id) || 1) - 1) / 2) * 10; };
     drawn.forEach(([src, f]) => {
       const outOffset = spread(outCount, outSeen, src.id), inOffset = spread(inCount, inSeen, f.to);
-      const p = box(find(src.id)), q = box(find(f.to));
-      const anchorY = (r, offset) => r.t + Math.min(r.h / 2, 30) + offset;
+      const anchor = node => node.querySelector('.ablauf-balken') || node;
+      const p = box(anchor(find(src.id))), q = box(anchor(find(f.to)));
+      const anchorY = (r, offset) => r.t + Math.min(r.h / 2, 30) + (r.h < 20 ? 0 : offset);
       let d;
       if (q.l >= p.r - 2 || q.r <= p.l + 2) {
         // Ziel rechts (oder links): von Seitenkante zu Seitenkante, sanft geschwungen

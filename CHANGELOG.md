@@ -1,5 +1,14 @@
 # Änderungsverlauf
 
+## 0.1.90
+
+- Ablaufplanung: Umschalter „Übersicht / Details“. Die Übersicht (Vorgabe) zeigt je Schritt einen Balken in echter Länge mit Nummer, Titel, Zeitangabe und Dienstleistern. Ein Klick öffnet die Details (Stichpunkte, bekommen, liefern) in einem Fenster. „Details“ zeigt wie bisher die vollen Karten
+- „Spuren je Dienstleister“: Innerhalb jedes Prozesses steht jeder Dienstleister in einer eigenen Spur. Ein Schritt mehrerer Dienstleister reicht über deren Spuren, wenn dort Platz ist, sonst steht er in der Spur des ersten. Spuren ohne eigenen Schritt entfallen. Abschaltbar
+- Pfeile setzen in der Übersicht an den Balken an
+- Beim Drucken der Übersicht folgen die Details als Anhang
+- Ansicht und Spuren werden je Browser gemerkt
+- Keine Änderung am Datenbankschema
+
 ## 0.1.89
 
 - Ablaufplanung: Die Achse zeigt standardmäßig 20 Monate (Juli 2026 bis Februar 2028)

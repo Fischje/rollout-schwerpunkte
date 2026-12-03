@@ -1,4 +1,4 @@
-# Rollout-Schwerpunkte 0.1.89
+# Rollout-Schwerpunkte 0.1.90
 
 Geschützte PHP-/SQLite-Webanwendung zur Planung von Schwerpunkt-Projekten,
 Rolloutobjekten und Unterstützungsleistungen durch FI, DSV und zwölf
@@ -89,6 +89,13 @@ Zeilen, eine rote Linie markiert „heute“.
   (↔). Über „Übergaben als Pfeile“ lassen sich die Pfeile ausblenden.
 - **Meilensteine** gehören zu einem Prozess und zeigen nur einen erreichten
   Status (z. B. „Portfolio verabschiedet“), nie den Beginn einer Phase.
+- **Ansicht**: „Übersicht“ (Vorgabe) zeigt je Schritt einen Balken in echter
+  Länge mit Nummer, Titel, Zeitangabe und Dienstleistern; ein Klick öffnet die
+  Details in einem Fenster, beim Drucken folgen sie als Anhang. „Details“ zeigt
+  die vollen Karten (mindestens zwei Monate breit). „Spuren je Dienstleister“
+  teilt jeden Prozess in eine Spur je Dienstleister; ein Schritt mehrerer
+  Dienstleister reicht über deren Spuren, wenn dort Platz ist, sonst steht er in
+  der Spur des ersten. Ansicht und Spuren werden je Browser gemerkt.
 - **Filter**: Die Prozesse oben (und in der Legende) blenden ganze Zeilen samt
   ihrer Meilensteine aus und ein. Der Filter wird je Browser gemerkt.
 - **Bearbeiten**: Schalter oben rechts. Ein Klick auf einen Eintrag öffnet ihn,
@@ -421,7 +428,7 @@ Regel entlang der jeweiligen Klassenreihenfolge.
 
 ## Versionierung
 
-Aktueller Stand: **0.1.89**. Die Version steht ausschließlich im obersten Eintrag
+Aktueller Stand: **0.1.90**. Die Version steht ausschließlich im obersten Eintrag
 von `CHANGELOG.md` und wird oben links angezeigt; ein Klick darauf öffnet den
 Änderungsverlauf. Die dritte Stelle wird bei jeder Auslieferung automatisch
 erhöht; die erste und zweite Stelle nur auf ausdrückliche Anweisung.
