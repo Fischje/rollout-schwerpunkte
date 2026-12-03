@@ -19,6 +19,9 @@ declare(strict_types=1);
 const ABLAUF_PLAN_KEY = 'ablauf_plan';
 const ABLAUF_MAX_ENTRIES = 300;
 const ABLAUF_MAX_LINES = 30;
+/** Vorgabefarben der Dienstleister (kräftig, gut unterscheidbar) und Palette für weitere. */
+const ABLAUF_ACTOR_COLORS = ['dsgv' => '#ee0000', 'tpl' => '#2c57d2', 'fi' => '#009864', 'dsv' => '#ff8f00', 'rv' => '#9b348e', 'inst' => '#00a3c4'];
+const ABLAUF_PALETTE = ['#ee0000', '#2c57d2', '#009864', '#ff8f00', '#9b348e', '#00a3c4', '#c9a400', '#6b4e2e', '#444444'];
 
 /**
  * Vorbelegung: Rolloutprozess nach den Angaben des Nutzers (2026-12-03), Zeitraum Juli 2026 bis Dezember 2027.
@@ -41,12 +44,12 @@ function ablauf_default_plan(): array {
             ['id' => 'roap', 'name' => 'Termine RO-AP', 'color' => '#009864'],
         ],
         'actors' => [
-            ['id' => 'dsgv', 'name' => 'DSGV', 'detail' => 'GVOR, Umsetzungsmanagement'],
-            ['id' => 'tpl', 'name' => 'TPL / PL', 'detail' => 'TP-RO'],
-            ['id' => 'fi', 'name' => 'FI', 'detail' => ''],
-            ['id' => 'dsv', 'name' => 'DSV', 'detail' => ''],
-            ['id' => 'rv', 'name' => 'RV', 'detail' => 'Regionalverbände'],
-            ['id' => 'inst', 'name' => 'Institute', 'detail' => 'Sparkassen'],
+            ['id' => 'dsgv', 'color' => '#ee0000', 'name' => 'DSGV', 'detail' => 'GVOR, Umsetzungsmanagement'],
+            ['id' => 'tpl', 'color' => '#2c57d2', 'name' => 'TPL / PL', 'detail' => 'TP-RO'],
+            ['id' => 'fi', 'color' => '#009864', 'name' => 'FI', 'detail' => ''],
+            ['id' => 'dsv', 'color' => '#ff8f00', 'name' => 'DSV', 'detail' => ''],
+            ['id' => 'rv', 'color' => '#9b348e', 'name' => 'RV', 'detail' => 'Regionalverbände'],
+            ['id' => 'inst', 'color' => '#00a3c4', 'name' => 'Institute', 'detail' => 'Sparkassen'],
         ],
         'hints' => [
             ['title' => 'Rolloutreport', 'text' => 'Aktualisierung im März (gemeldete Rolloutobjekte mit Klasse A–D) und im September (veröffentlichte Schwerpunkte und synchronisierte U-Leistungen).'],
@@ -146,7 +149,13 @@ function ablauf_normalize(array $raw): array {
     $actors = [];
     foreach (array_slice((array)($raw['actors'] ?? []), 0, 40) as $actor) {
         if (!is_array($actor) || ($name = ablauf_text($actor['name'] ?? '', 80)) === '') continue;
-        $actors[] = ['id' => ablauf_id($actor['id'] ?? '', $used['actors'], 'a'), 'name' => $name, 'detail' => ablauf_text($actor['detail'] ?? '', 120)];
+        $id = ablauf_id($actor['id'] ?? '', $used['actors'], 'a');
+        $color = strtolower((string)($actor['color'] ?? ''));
+        if (!preg_match('/^#[0-9a-f]{6}$/', $color)) {
+            // Ältere Planungen ohne Farbe: bekannte Dienstleister erhalten ihre Vorgabefarbe, sonst reihum aus der Palette
+            $color = ABLAUF_ACTOR_COLORS[$id] ?? ABLAUF_PALETTE[count($actors) % count(ABLAUF_PALETTE)];
+        }
+        $actors[] = ['id' => $id, 'name' => $name, 'detail' => ablauf_text($actor['detail'] ?? '', 120), 'color' => $color];
     }
     $processes = [];
     foreach (array_slice((array)($raw['processes'] ?? []), 0, 30) as $process) {

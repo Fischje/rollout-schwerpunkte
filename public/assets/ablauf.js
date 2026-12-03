@@ -6,7 +6,9 @@
  * - Ansicht „Übersicht“: schmale Balken in echter Länge mit Titel, Details per Klick im Fenster;
  *   Ansicht „Details“: volle Karten mit Stichpunkten und Übergaben.
  * - Oben eine Zeile mit Meilensteinen, Pausen schraffiert über alle Zeilen, Linie für „heute“.
- * - Übergaben als Pfeile zwischen Kästchen (auch zwischen Prozessen).
+ * - Farben je Dienstleister (Balken, Nummer, Kennzeichen, Spur); Meilensteine dunkel mit Raute in Prozessfarbe.
+ * - Übergaben: auf jedem Kästchen als „→ Nr.“; Pfeile wahlweise nur für den Schritt unter der Maus
+ *   (Vorgabe), für alle (dünn, grau, rechtwinklig; der gewählte Schritt farbig) oder aus.
  * - Filter: Prozesse, Pfeile, Ansicht und Spuren umschalten (je Browser gemerkt).
  * Auf der Menüseite zusätzlich Bearbeitung; gespeichert wird die ganze Planung über ein Formular,
  * der Server prüft und bereinigt sie (src/ablaufplanung.php).
@@ -36,7 +38,9 @@
   let hidden = new Set();
   try { hidden = new Set(JSON.parse(storage(localStorage, HIDDEN_KEY) || '[]')); } catch (e) { hidden = new Set(); }
   let editMode = editable && storage(sessionStorage, EDIT_KEY) === '1';
-  let showArrows = storage(localStorage, ARROWS_KEY) !== '0';
+  const storedArrows = storage(localStorage, ARROWS_KEY);
+  let arrowMode = storedArrows === '0' || storedArrows === 'aus' ? 'aus' : storedArrows === 'alle' ? 'alle' : 'auswahl';
+  let focusId = null; // Schritt unter der Maus bzw. mit Tastaturfokus
   let overview = storage(localStorage, VIEW_KEY) !== 'details';
   let swimlanes = storage(localStorage, SWIM_KEY) !== '0';
   plan.entries.forEach(e => { e.flows = e.flows || []; e.actors = e.actors || []; });
@@ -50,7 +54,28 @@
   };
   const processById = id => plan.processes.find(p => p.id === id);
   const actorById = id => plan.actors.find(a => a.id === id);
-  const colorOf = entry => (processById(entry.process) || { color: '#666666' }).color;
+  const MILESTONE_COLOR = '#1f1f1f';
+  const actorColor = id => (actorById(id) || { color: '#666666' }).color || '#666666';
+  const processColor = entry => (processById(entry.process) || { color: '#666666' }).color;
+  /** Schritte tragen die Farbe ihres (ersten) Dienstleisters, Meilensteine sind dunkel. */
+  const colorOf = entry => (entry.kind === 'step' && entry.actors.length ? actorColor(entry.actors[0]) : entry.kind === 'milestone' ? MILESTONE_COLOR : processColor(entry));
+  /** Balken mehrerer Dienstleister: gleich breite Abschnitte in deren Farben. */
+  const barPaint = entry => {
+    const colors = entry.actors.map(actorColor);
+    if (colors.length < 2) return colors[0] || '#666666';
+    const w = 100 / colors.length;
+    return `linear-gradient(90deg, ${colors.map((c, i) => `${c} ${i * w}% ${(i + 1) * w}%`).join(', ')})`;
+  };
+  const dlTag = id => {
+    const a = actorById(id);
+    if (!a) return null;
+    const tag = el('span', 'ablauf-dl', a.name);
+    tag.title = a.detail || a.name;
+    tag.style.background = actorColor(id);
+    tag.style.borderColor = actorColor(id);
+    tag.style.color = textColor(actorColor(id));
+    return tag;
+  };
   const parse = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
   const dm = d => `${d.getDate()}.${d.getMonth() + 1}.`;
   const fullDate = iso => { const d = parse(iso); return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`; };
@@ -121,13 +146,28 @@
     const bar = el('div', 'ablauf-balken');
     bar.style.marginLeft = `${barLeft}%`;
     bar.style.width = `${barWidth}%`;
+    bar.style.background = barPaint(entry);
     node.append(bar);
     const h = el('h3');
     h.append(el('span', 'ablauf-nr', numbers.get(entry.id)), document.createTextNode(entry.title));
     node.append(h);
     const meta = el('div', 'ablauf-karte-kopf');
     meta.append(el('span', 'ablauf-datum', dateText(entry)));
-    entry.actors.forEach(id => { const a = actorById(id); if (a) meta.append(el('span', 'ablauf-dl', a.name)); });
+    entry.actors.forEach(id => { const tag = dlTag(id); if (tag) meta.append(tag); });
+    // Übergaben ohne Pfeil lesbar: Nummern der Schritte, an die dieser Schritt liefert bzw. mit denen er abstimmt
+    const targets = entry.flows.map(f => [plan.entries.find(x => x.id === f.to), f]).filter(([t]) => t);
+    if (targets.length) {
+      const refs = el('span', 'ablauf-folge');
+      refs.title = targets.map(([t, f]) => `${f.type === 'aligns' ? '↔ stimmt ab mit' : '→ liefert an'} ${numbers.get(t.id)} ${t.title}${f.text ? `: ${f.text}` : ''}`).join('\n');
+      targets.forEach(([t, f], i) => {
+        if (i === 0 || f.type !== targets[i - 1][1].type) refs.append(el('span', 'ablauf-folge-art', f.type === 'aligns' ? '↔' : '→'));
+        const nr = el('span', 'ablauf-nr ablauf-nr-klein', numbers.get(t.id));
+        nr.style.setProperty('--farbe', colorOf(t));
+        nr.style.setProperty('--farbe-text', textColor(colorOf(t)));
+        refs.append(nr);
+      });
+      meta.append(refs);
+    }
     node.append(meta);
     node.dataset.entry = entry.id;
     makeClickable(node, entry, true);
@@ -140,7 +180,7 @@
     node.style.setProperty('--farbe-text', textColor(color));
     const head = el('div', 'ablauf-karte-kopf');
     head.append(el('span', 'ablauf-datum', dateText(entry)));
-    entry.actors.forEach(id => { const a = actorById(id); if (a) { const tag = el('span', 'ablauf-dl', a.name); tag.title = a.detail || a.name; head.append(tag); } });
+    entry.actors.forEach(id => { const tag = dlTag(id); if (tag) head.append(tag); });
     node.append(head);
     const h = el('h3');
     h.append(el('span', 'ablauf-nr', numbers.get(entry.id)), document.createTextNode(entry.title));
@@ -172,6 +212,8 @@
     node.style.setProperty('--farbe-text', textColor(color));
     const head = el('div', 'ablauf-meilenstein-kopf');
     head.append(el('span', 'ablauf-raute'), el('span', '', ''));
+    head.firstChild.style.background = processColor(entry);
+    node.title = (processById(entry.process) || { name: '' }).name;
     head.lastChild.append(el('span', 'ablauf-meilenstein-datum', dateText(entry)), el('b', '', entry.title));
     node.append(head);
     entry.points.forEach(p => node.append(el('p', '', p)));
@@ -352,6 +394,9 @@
       block.spurs.forEach((spur, k) => {
         const node = place(el('div', 'ablauf-spur' + (k ? '' : ' ist-erste'), spur.actor.name), 2, 3, block.row + spur.row, block.row + spur.row + spur.rows);
         node.title = spur.actor.detail || spur.actor.name;
+        node.style.setProperty('--farbe', actorColor(spur.actor.id));
+        node.style.setProperty('--farbe-text', textColor(actorColor(spur.actor.id)));
+        place(el('div', 'ablauf-spur-ton'), 3, col(ax.total), block.row + spur.row, block.row + spur.row + spur.rows).style.setProperty('--farbe', actorColor(spur.actor.id));
         if (k) place(el('div', 'ablauf-spur-linie'), 3, col(ax.total), block.row + spur.row, block.row + spur.row + spur.rows);
       });
       label.append(el('b', '', block.label));
@@ -383,7 +428,33 @@
       holder.style.setProperty('--anteil', `${Math.min(frac, 1) * 100}%`);
       holder.append(el('span', '', 'heute'));
     }
+    grid.querySelectorAll('[data-entry]').forEach(node => {
+      const id = node.dataset.entry;
+      node.addEventListener('mouseenter', () => setFocus(id));
+      node.addEventListener('mouseleave', () => setFocus(null));
+      node.addEventListener('focus', () => setFocus(id));
+      node.addEventListener('blur', () => setFocus(null));
+    });
+    focusId = null;
     requestAnimationFrame(drawArrows);
+  };
+  /** Hebt den Schritt unter der Maus samt seinen Übergabepartnern hervor und zeichnet seine Pfeile. */
+  const setFocus = id => {
+    if (focusId === id) return;
+    focusId = id;
+    const grid = root.querySelector('[data-ablauf-grid]');
+    const related = new Set();
+    if (id) {
+      related.add(id);
+      plan.entries.forEach(e => e.flows.forEach(f => {
+        if (e.id === id) related.add(f.to);
+        if (f.to === id) related.add(e.id);
+      }));
+    }
+    const active = id && related.size > 1 && arrowMode !== 'aus';
+    grid.classList.toggle('hat-auswahl', !!active);
+    grid.querySelectorAll('[data-entry]').forEach(n => n.classList.toggle('ist-verbunden', !!active && related.has(n.dataset.entry)));
+    drawArrows();
   };
 
   const renderOutsideNote = count => {
@@ -426,11 +497,6 @@
       box.append(chip);
     });
     if (box.matches('[data-ablauf-filter]')) {
-      const arrows = el('button', 'ablauf-chip ablauf-chip-pfeile' + (showArrows ? '' : ' ist-aus'), 'Übergaben als Pfeile');
-      arrows.type = 'button';
-      arrows.setAttribute('aria-pressed', showArrows ? 'true' : 'false');
-      arrows.addEventListener('click', () => { showArrows = !showArrows; storage(localStorage, ARROWS_KEY, showArrows ? '1' : '0'); render(); });
-      box.append(arrows);
       const toggleChip = (text, on, title, onClick) => {
         const chip = el('button', 'ablauf-chip ablauf-chip-schalter' + (on ? ' ist-an' : ''), text);
         chip.type = 'button';
@@ -443,8 +509,20 @@
         toggleChip('Übersicht', overview, 'Kompakte Balken, Details per Klick', () => { overview = true; storage(localStorage, VIEW_KEY, 'uebersicht'); render(); }),
         toggleChip('Details', !overview, 'Volle Karten mit Stichpunkten und Übergaben', () => { overview = false; storage(localStorage, VIEW_KEY, 'details'); render(); }),
         toggleChip('Spuren je Dienstleister', swimlanes, 'Innerhalb jedes Prozesses eine Zeile je Dienstleister', () => { swimlanes = !swimlanes; storage(localStorage, SWIM_KEY, swimlanes ? '1' : '0'); render(); }));
-    } else if (plan.entries.some(e => e.flows.length)) {
-      box.append(el('span', 'ablauf-legende-pfeil', '→ liefert an'), el('span', 'ablauf-legende-pfeil ist-abstimmung', '↔ stimmt ab mit'), el('span', 'ablauf-legende-pfeil', '◆ Meilenstein = erreichter Status'));
+      const setArrows = mode => { arrowMode = mode; storage(localStorage, ARROWS_KEY, mode); render(); };
+      box.append(el('span', 'ablauf-chip-titel ablauf-chip-titel-abstand', 'Pfeile:'),
+        toggleChip('beim Zeigen', arrowMode === 'auswahl', 'Pfeile nur für den Schritt unter der Maus', () => setArrows('auswahl')),
+        toggleChip('alle', arrowMode === 'alle', 'Alle Übergaben als dünne Pfeile, der Schritt unter der Maus farbig', () => setArrows('alle')),
+        toggleChip('aus', arrowMode === 'aus', 'Keine Pfeile, Übergaben stehen als Nummern an den Kästchen', () => setArrows('aus')));
+    } else {
+      const usedActors = plan.actors.filter(a => plan.entries.some(e => e.actors.includes(a.id)));
+      if (usedActors.length) {
+        box.append(el('span', 'ablauf-chip-titel ablauf-chip-titel-abstand', 'Dienstleister:'));
+        usedActors.forEach(a => { const tag = dlTag(a.id); tag.classList.add('ablauf-dl-legende'); box.append(tag); });
+      }
+    }
+    if (!box.matches('[data-ablauf-filter]') && plan.entries.some(e => e.flows.length)) {
+      box.append(el('span', 'ablauf-legende-pfeil', '→ 4 liefert an Schritt 4'), el('span', 'ablauf-legende-pfeil ist-abstimmung', '↔ stimmt ab mit'), el('span', 'ablauf-legende-pfeil', '◆ Meilenstein = erreichter Status'));
     }
     if (hidden.size) {
       const all = el('button', 'ablauf-chip ablauf-chip-alle', 'Alle einblenden');
@@ -472,17 +550,17 @@
   const drawArrows = () => {
     const grid = root.querySelector('[data-ablauf-grid]');
     grid.querySelector('.ablauf-pfeile')?.remove();
-    if (!showArrows || !grid.offsetParent || !grid.children.length) return;
+    if (arrowMode === 'aus' || (arrowMode === 'auswahl' && !focusId) || !grid.offsetParent || !grid.children.length) return;
     const base = grid.getBoundingClientRect();
     const box = node => { const r = node.getBoundingClientRect(); return { l: r.left - base.left, r: r.right - base.left, t: r.top - base.top, b: r.bottom - base.top, h: r.height }; };
-    const svg = svgEl('svg', { class: 'ablauf-pfeile', width: grid.scrollWidth, height: grid.scrollHeight, 'aria-hidden': 'true' });
+    const svg = svgEl('svg', { class: 'ablauf-pfeile' + (focusId ? ' ist-vorne' : ''), width: grid.scrollWidth, height: grid.scrollHeight, 'aria-hidden': 'true' });
     const defs = svgEl('defs', {});
     svg.append(defs);
     const markers = new Map();
     const marker = color => {
       if (!markers.has(color)) {
         const id = `ablauf-spitze-${markers.size}`;
-        const m = svgEl('marker', { id, viewBox: '0 0 10 10', refX: '9', refY: '5', markerWidth: '7', markerHeight: '7', orient: 'auto-start-reverse' });
+        const m = svgEl('marker', { id, viewBox: '0 0 10 10', refX: '9', refY: '5', markerWidth: '6', markerHeight: '6', orient: 'auto-start-reverse' });
         m.append(svgEl('path', { d: 'M0,0 L10,5 L0,10 z', fill: color }));
         defs.append(m);
         markers.set(color, id);
@@ -490,32 +568,41 @@
       return `url(#${markers.get(color)})`;
     };
     const find = id => grid.querySelector(`[data-entry="${CSS.escape(id)}"]`);
-    // Mehrere Pfeile an derselben Karte leicht auffächern, damit sie nicht übereinanderliegen
-    const drawn = plan.entries.flatMap(src => src.flows.map(f => [src, f])).filter(([src, f]) => find(src.id) && find(f.to));
+    const anchor = node => node.querySelector('.ablauf-balken') || node;
+    const touches = (src, f) => focusId && (src.id === focusId || f.to === focusId);
+    const drawn = plan.entries.flatMap(src => src.flows.map(f => [src, f]))
+      .filter(([src, f]) => find(src.id) && find(f.to) && (arrowMode === 'alle' || touches(src, f)))
+      .sort(([a, fa], [b, fb]) => Number(touches(a, fa)) - Number(touches(b, fb))); // hervorgehobene zuletzt, also obenauf
+    // Mehrere Pfeile an derselben Karte leicht versetzen
     const outCount = new Map(), inCount = new Map(), outSeen = new Map(), inSeen = new Map();
     drawn.forEach(([src, f]) => { outCount.set(src.id, (outCount.get(src.id) || 0) + 1); inCount.set(f.to, (inCount.get(f.to) || 0) + 1); });
-    const spread = (counts, seen, id) => { const i = seen.get(id) || 0; seen.set(id, i + 1); return (i - ((counts.get(id) || 1) - 1) / 2) * 10; };
+    const spread = (counts, seen, id) => { const i = seen.get(id) || 0; seen.set(id, i + 1); return (i - ((counts.get(id) || 1) - 1) / 2) * 6; };
     drawn.forEach(([src, f]) => {
       const outOffset = spread(outCount, outSeen, src.id), inOffset = spread(inCount, inSeen, f.to);
-      const anchor = node => node.querySelector('.ablauf-balken') || node;
       const p = box(anchor(find(src.id))), q = box(anchor(find(f.to)));
-      const anchorY = (r, offset) => r.t + Math.min(r.h / 2, 30) + (r.h < 20 ? 0 : offset);
+      const midY = r => r.t + Math.min(r.h / 2, 30);
       let d;
-      if (q.l >= p.r - 2 || q.r <= p.l + 2) {
-        // Ziel rechts (oder links): von Seitenkante zu Seitenkante, sanft geschwungen
-        const forward = q.l >= p.r - 2;
-        const sx = forward ? p.r : p.l, ex = forward ? q.l - 2 : q.r + 2, sy = anchorY(p, outOffset), ey = anchorY(q, inOffset);
-        const dx = Math.max(24, Math.abs(ex - sx) / 2) * (forward ? 1 : -1);
-        d = `M${sx},${sy} C${sx + dx},${sy} ${ex - dx},${ey} ${ex},${ey}`;
+      if (q.l >= p.r - 2) {
+        // Ziel rechts: waagerecht aus dem Balken, senkrecht kurz vor dem Ziel, waagerecht hinein (rechtwinklig)
+        const sx = p.r, sy = midY(p), ex = q.l - 2, ey = midY(q);
+        const mx = Math.max(sx + 6, ex - 10 + inOffset);
+        d = Math.abs(sy - ey) < 2 ? `M${sx},${sy} H${ex}` : `M${sx},${sy} H${mx} V${ey} H${ex}`;
+      } else if (q.r <= p.l + 2) {
+        // Ziel links (zurück in der Zeit): unten herum
+        const sx = p.l, sy = midY(p), ex = q.r + 2, ey = midY(q);
+        d = `M${sx},${sy} H${sx - 8} V${ey} H${ex}`;
       } else {
-        // zeitlich überlappend: senkrecht von Kante zu Kante
-        const x = (Math.max(p.l, q.l) + Math.min(p.r, q.r)) / 2 + outOffset;
-        const down = q.t >= p.b;
-        const sy = down ? p.b : p.t, ey = down ? q.t - 2 : q.b + 2;
-        d = `M${x},${sy} L${x},${ey}`;
+        // zeitlich überlappend: senkrecht links am Ziel vorbei, dann waagerecht in dessen Balken
+        const pc = box(find(src.id)), qc = box(find(f.to));
+        const x = qc.l - 5 + inOffset, ey = midY(q);
+        const down = qc.t >= pc.b - 2;
+        const start = x < pc.l + 4 ? `M${pc.l},${midY(p)} H${x}` : `M${x},${down ? pc.b : pc.t}`;
+        d = `${start} V${ey} H${q.l - 1}`;
       }
-      const color = colorOf(src);
-      const path = svgEl('path', { d, fill: 'none', stroke: color, 'stroke-width': '2', 'marker-end': marker(color) });
+      const strong = touches(src, f);
+      const color = strong ? colorOf(src) : '#9a9a9a';
+      const path = svgEl('path', { d, fill: 'none', stroke: color, 'stroke-width': strong ? '2.5' : '1.2', 'stroke-linejoin': 'round', 'marker-end': marker(color) });
+      if (!strong) path.setAttribute('opacity', focusId ? '.25' : '.7');
       if (f.type === 'aligns') { path.setAttribute('stroke-dasharray', '6 4'); path.setAttribute('marker-start', marker(color)); }
       const target = plan.entries.find(x => x.id === f.to);
       const title = svgEl('title', {});
@@ -668,7 +755,7 @@
       draft[type].forEach((item, index) => {
         const row = el('div', 'd-flex gap-2 align-items-start');
         if (type === 'processes') row.append(input(item.color, '', v => { item.color = v; }, 'color'), input(item.name, 'Prozess, z. B. Rolloutreport', v => { item.name = v; }));
-        if (type === 'actors') row.append(input(item.name, 'Name, z. B. FI', v => { item.name = v; }), input(item.detail, 'Zusatz, z. B. TP-RO', v => { item.detail = v; }));
+        if (type === 'actors') row.append(input(item.color || '#666666', '', v => { item.color = v; }, 'color'), input(item.name, 'Name, z. B. FI', v => { item.name = v; }), input(item.detail, 'Zusatz, z. B. TP-RO', v => { item.detail = v; }));
         if (type === 'hints') {
           const t = input(item.title, 'Überschrift', v => { item.title = v; });
           t.style.maxWidth = '14rem';
@@ -688,7 +775,7 @@
   settingsForm.querySelectorAll('[data-ablauf-list-add]').forEach(b => b.addEventListener('click', () => {
     const type = b.dataset.ablaufListAdd;
     if (type === 'processes') draft.processes.push({ id: newId('p'), name: '', color: PALETTE.find(c => !draft.processes.some(p => p.color === c)) || '#666666' });
-    if (type === 'actors') draft.actors.push({ id: newId('a'), name: '', detail: '' });
+    if (type === 'actors') draft.actors.push({ id: newId('a'), name: '', detail: '', color: PALETTE.find(c => !draft.actors.some(a => a.color === c)) || '#666666' });
     if (type === 'hints') draft.hints.push({ title: '', text: '' });
     renderLists();
   }));

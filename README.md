@@ -1,4 +1,4 @@
-# Rollout-Schwerpunkte 0.1.90
+# Rollout-Schwerpunkte 0.1.91
 
 Geschützte PHP-/SQLite-Webanwendung zur Planung von Schwerpunkt-Projekten,
 Rolloutobjekten und Unterstützungsleistungen durch FI, DSV und zwölf
@@ -86,7 +86,7 @@ Zeilen, eine rote Linie markiert „heute“.
   Text. Gepflegt wird eine Übergabe nur beim Absender. Derselbe Text steht dort
   unter „liefern“ (→) und beim Ziel unter „bekommen“ (←), jeweils mit den DL
   des anderen Kästchens; Abstimmungen auf beiden Karten unter „stimmt ab mit“
-  (↔). Über „Übergaben als Pfeile“ lassen sich die Pfeile ausblenden.
+  (↔).
 - **Meilensteine** gehören zu einem Prozess und zeigen nur einen erreichten
   Status (z. B. „Portfolio verabschiedet“), nie den Beginn einer Phase.
 - **Ansicht**: „Übersicht“ (Vorgabe) zeigt je Schritt einen Balken in echter
@@ -96,6 +96,14 @@ Zeilen, eine rote Linie markiert „heute“.
   teilt jeden Prozess in eine Spur je Dienstleister; ein Schritt mehrerer
   Dienstleister reicht über deren Spuren, wenn dort Platz ist, sonst steht er in
   der Spur des ersten. Ansicht und Spuren werden je Browser gemerkt.
+- **Farben**: Jeder Dienstleister hat eine eigene Farbe (einstellbar); Balken,
+  Nummern, Kennzeichen und Spuren tragen sie, Schritte mehrerer Dienstleister
+  einen mehrfarbigen Balken. Meilensteine sind dunkel mit einer Raute in der
+  Prozessfarbe; die Prozessfarbe steht außerdem am Zeilenanfang und im Filter.
+- **Pfeile**: Übergaben stehen in der Übersicht als „→ Nummer“ am Kästchen.
+  „beim Zeigen“ (Vorgabe) zeichnet nur die Übergaben des Schritts unter der Maus
+  und blendet nicht beteiligte Schritte ab, „alle“ zeigt alle Pfeile dünn und
+  grau (der gewählte Schritt farbig), „aus“ keine.
 - **Filter**: Die Prozesse oben (und in der Legende) blenden ganze Zeilen samt
   ihrer Meilensteine aus und ein. Der Filter wird je Browser gemerkt.
 - **Bearbeiten**: Schalter oben rechts. Ein Klick auf einen Eintrag öffnet ihn,
@@ -428,7 +436,7 @@ Regel entlang der jeweiligen Klassenreihenfolge.
 
 ## Versionierung
 
-Aktueller Stand: **0.1.90**. Die Version steht ausschließlich im obersten Eintrag
+Aktueller Stand: **0.1.91**. Die Version steht ausschließlich im obersten Eintrag
 von `CHANGELOG.md` und wird oben links angezeigt; ein Klick darauf öffnet den
 Änderungsverlauf. Die dritte Stelle wird bei jeder Auslieferung automatisch
 erhöht; die erste und zweite Stelle nur auf ausdrückliche Anweisung.

@@ -195,3 +195,24 @@
   .ablauf-ausserhalb { display: none; }
 }
 .ablauf-karte.ist-kompakt.ist-mehrspurig { align-self: stretch; box-shadow: inset 2px 0 0 color-mix(in srgb, var(--farbe) 45%, transparent); padding-left: 4px; }
+
+/* Farben je Dienstleister */
+.ablauf-spur { background: var(--farbe, #fff); color: var(--farbe-text, #444); border-top: 2px solid #fff; border-right: 0; font-size: 11.5px; }
+.ablauf-spur.ist-erste { border-top-color: #fff; }
+.ablauf-spur-ton { background: color-mix(in srgb, var(--farbe) 7%, transparent); margin: -3px 0; pointer-events: none; }
+.ablauf-spur-linie { border-top-color: #cfcfcf; }
+.ablauf-dl { color: #fff; }
+.ablauf-dl-legende { font-size: 11.5px; line-height: 20px; padding: 0 9px; border-radius: 999px; }
+.ablauf-meilenstein .ablauf-raute { box-shadow: 0 0 0 1.5px #fff; }
+
+/* Übergaben als Nummern am Kästchen */
+.ablauf-folge { display: inline-flex; align-items: center; gap: 2px; margin-left: 4px; color: var(--ablauf-text-2); font-size: 11px; font-weight: 700; }
+.ablauf-folge .ablauf-nr-klein { margin-right: 0; min-width: 15px; height: 15px; font-size: 9.5px; }
+.ablauf-folge-art { margin: 0 1px 0 3px; }
+
+/* Auswahl: Schritt unter der Maus und seine Partner hervorheben, Rest abblenden */
+.ablauf-raster .ablauf-karte, .ablauf-raster .ablauf-meilenstein { transition: opacity .12s ease; }
+.ablauf-raster.hat-auswahl [data-entry]:not(.ist-verbunden) { opacity: .28; }
+.ablauf-raster.hat-auswahl [data-entry].ist-verbunden { box-shadow: 0 0 0 2px var(--farbe); background: #fff; }
+.ablauf-pfeile.ist-vorne { z-index: 3; }
+@media print { .ablauf-raster.hat-auswahl [data-entry] { opacity: 1 !important; } }

@@ -1,5 +1,13 @@
 # Änderungsverlauf
 
+## 0.1.91
+
+- Ablaufplanung: Jeder Dienstleister hat eine eigene, kräftige Farbe (DSGV rot, TPL / PL blau, FI grün, DSV orange, RV violett, Institute türkis), einstellbar unter „Prozesse, Dienstleister, Zeitraum“. Balken, Nummern, Kennzeichen und Spuren tragen diese Farbe, Schritte mehrerer Dienstleister einen mehrfarbigen Balken. Die Legende zeigt die Dienstleister. Ältere Planungen erhalten die Farben automatisch
+- Meilensteine sind dunkel, die Raute zeigt die Farbe des Prozesses
+- Übergaben stehen in der Übersicht als „→ Nummer“ am Kästchen und sind so auch ohne Pfeile lesbar
+- Pfeile in drei Stufen: „beim Zeigen“ (Vorgabe) zeichnet nur die Übergaben des Schritts unter der Maus kräftig und blendet nicht beteiligte Schritte ab; „alle“ zeigt alle Übergaben dünn und grau, den gewählten Schritt farbig; „aus“. Pfeile verlaufen rechtwinklig statt geschwungen
+- Keine Änderung am Datenbankschema
+
 ## 0.1.90
 
 - Ablaufplanung: Umschalter „Übersicht / Details“. Die Übersicht (Vorgabe) zeigt je Schritt einen Balken in echter Länge mit Nummer, Titel, Zeitangabe und Dienstleistern. Ein Klick öffnet die Details (Stichpunkte, bekommen, liefern) in einem Fenster. „Details“ zeigt wie bisher die vollen Karten
