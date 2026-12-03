@@ -2,16 +2,18 @@
 declare(strict_types=1);
 
 /*
- * Ablaufplanung: Zeitstrahl mit Meilensteinen und Schwimmbahnen je Sphäre (DSGV, FI, TPL/PL, RV …).
+ * Ablaufplanung: Zeitstrahl über ein Monatsraster (Standard 18 Monate) mit einer Zeile je Prozess.
  *
- * - Eine Planung besteht aus Titel/Untertitel, Sphären (Bahnen), Themen (Farbe + Name, zugleich Legende
- *   und Filter), Hinweisen und Einträgen. Einträge sind Schritte (in einer Sphäre, mit Stichpunkten,
- *   „bekommen“ und „liefern“), Meilensteine (eigene Zeile oben) oder Pausen (schraffierte Spalte).
- * - Gespeichert als JSON in app_settings unter „ablauf_plan“, damit kein neues Datenbankschema nötig ist.
- *   Die Seite schickt beim Speichern immer die ganze Planung; der Server prüft und bereinigt sie.
- * - Gezeichnet wird im Browser (public/assets/ablauf.js), damit das Wegfiltern von Themen sofort wirkt.
- *   Dieselbe Darstellung nutzt die Präsentationsansicht (?page=ablauf-praesentation) ohne Menü und
- *   ohne Bearbeitung, nur mit Filter.
+ * - Prozesse (z. B. Rolloutprozess, Rolloutreport) bilden die Zeilen; ihre Farbe dient zugleich als Legende und
+ *   als Filter (Zeilen ein-/ausblenden).
+ * - Einträge sind Schritte (Kästchen in der Zeile ihres Prozesses, mit einem oder mehreren Dienstleistern wie
+ *   DSGV, FI, TPL, RV), Meilensteine (eigene Zeile oben, nur erreichte Status) oder Pausen (schraffiert über alles).
+ *   Überschneiden sich Kästchen eines Prozesses zeitlich, stehen sie untereinander in derselben Zeile.
+ * - Übergaben (liefert an / stimmt ab mit) verbinden Schritte als Pfeile, auch zwischen Prozessen. Der Text steht
+ *   beim Absender unter „liefern“ und beim Ziel unter „bekommen“.
+ * - Gespeichert als JSON in app_settings unter „ablauf_plan“ (kein neues Datenbankschema). Ältere Planungen mit
+ *   Sphären und Themen werden beim Lesen umgestellt: Themen → Prozesse, Sphären → Dienstleister.
+ * - Gezeichnet wird im Browser (public/assets/ablauf.js); dieselbe Darstellung nutzt die Präsentationsansicht.
  */
 
 const ABLAUF_PLAN_KEY = 'ablauf_plan';
@@ -19,77 +21,60 @@ const ABLAUF_MAX_ENTRIES = 300;
 const ABLAUF_MAX_LINES = 30;
 
 /**
- * Vorbelegung: Erstbefüllung 2027 nach dem Zeitplan des Nutzers (2026-12-02).
- * Vom Nutzer genannt: Portfolio Mitte Dezember; ET3 an die FI bis März, FI-Rolloutplanung März–Juni; FI-Klassen 1–3
- * Juli/August; bankfachliche Planung mit endgültigen ROO und Klasse A–D 2–3 Monate nach dem Portfolio; Schwerpunkte
- * März–Juni; Abfrage der Unterstützungsleistungen bei den TPL nur für die Schwerpunkte. Zeitpunkte mit „offen“ sind
- * Annahmen (TPL-Abfrage, Bereitstellung durch die RV).
- * Regel des Nutzers: Ein Meilenstein zeigt nur einen erreichten Status (z. B. „festgelegt“), nie den Beginn einer
- * Phase oder Aufgabe.
+ * Vorbelegung: Rolloutprozess nach den Angaben des Nutzers (2026-12-03), Zeitraum Juli 2026 bis Dezember 2027.
+ * Meilensteine zeigen nur erreichte Status. Der Rolloutreport wird im März und im September aktualisiert.
  */
 function ablauf_default_plan(): array {
-    $plan = ablauf_default_plan_entries();
-    // Übergaben zwischen den Schritten: [Ziel, liefert (delivers) oder stimmt ab (aligns), Text]
-    $flows = [
-        'portfolio' => [['bankfachlich', 'delivers', 'bestätigtes Portfolio'], ['et3', 'delivers', 'bestätigtes Portfolio']],
-        'bankfachlich' => [['auswahl', 'delivers', 'endgültige Rolloutobjekte mit Zeitraum und Klasse A–D'], ['roo-liste', 'delivers', 'endgültige Rolloutobjekte']],
-        'et3' => [['fi-planung', 'delivers', 'ET3']],
-        'auswahl' => [['fi-leistungen', 'delivers', 'Schwerpunkte'], ['tpl-leistungen', 'delivers', 'Schwerpunkte']],
-        'roo-liste' => [['fi-klassen', 'delivers', 'Liste aller Rolloutobjekte']],
-        'fi-klassen' => [['fi-leistungen', 'delivers', 'FI-Klasse 1–3 je Rolloutobjekt'], ['tpl-leistungen', 'delivers', 'FI-Klasse 1–3 je Rolloutobjekt']],
-        'fi-leistungen' => [['tpl-leistungen', 'aligns', 'Unterstützungsleistungen der FI']],
-        'tpl-leistungen' => [['rv-bereitstellung', 'delivers', 'regional umzusetzende Leistungen der Schwerpunkte']],
-    ];
-    foreach ($plan['entries'] as &$entry) {
-        $entry['flows'] = array_map(static fn(array $f): array => ['to' => $f[0], 'type' => $f[1], 'text' => $f[2]], $flows[$entry['id']] ?? []);
-    }
-    unset($entry);
-    return $plan;
-}
-
-function ablauf_default_plan_entries(): array {
-    $step = static fn(string $id, string $sphere, string $theme, string $title, string $start, string $end, string $label, array $points, array $gets, array $delivers): array =>
-        compact('id', 'sphere', 'theme', 'title', 'start', 'end', 'label', 'points', 'gets', 'delivers') + ['kind' => 'step'];
-    $milestone = static fn(string $id, string $theme, string $title, string $date, string $label, array $points): array =>
-        ['id' => $id, 'kind' => 'milestone', 'sphere' => '', 'theme' => $theme, 'title' => $title, 'start' => $date, 'end' => '', 'label' => $label, 'points' => $points, 'gets' => [], 'delivers' => []];
+    $step = static fn(string $id, string $process, array $actors, string $title, string $start, string $end, string $label, array $points = [], array $flows = [], array $delivers = []): array =>
+        ['id' => $id, 'kind' => 'step', 'process' => $process, 'actors' => $actors, 'title' => $title, 'start' => $start, 'end' => $end, 'label' => $label,
+         'points' => $points, 'gets' => [], 'delivers' => $delivers,
+         'flows' => array_map(static fn(array $f): array => ['to' => $f[0], 'type' => $f[2] ?? 'delivers', 'text' => $f[1]], $flows)];
+    $milestone = static fn(string $id, string $process, string $title, string $date, string $label): array =>
+        ['id' => $id, 'kind' => 'milestone', 'process' => $process, 'actors' => [], 'title' => $title, 'start' => $date, 'end' => '', 'label' => $label, 'points' => [], 'gets' => [], 'delivers' => [], 'flows' => []];
     return [
-        'title' => 'Erstbefüllung Rolloutplanung und Schwerpunkte 2028',
-        'subtitle' => 'Vom Portfolio Mitte Dezember 2026 bis zu den Unterstützungsleistungen für die Schwerpunkte',
-        'spheres' => [
-            ['id' => 'dsgv', 'name' => 'Rolloutmanagement', 'detail' => 'DSGV'],
-            ['id' => 'tpl', 'name' => 'TPL / PL', 'detail' => 'Projekte, TP-RO'],
-            ['id' => 'fi', 'name' => 'FI', 'detail' => ''],
-            ['id' => 'dsv', 'name' => 'DSV', 'detail' => ''],
-            ['id' => 'vdl', 'name' => 'Weitere VDL', 'detail' => 'S-Rating …'],
-            ['id' => 'rv', 'name' => 'Regionalverbände', 'detail' => '12 RV'],
-        ],
-        'themes' => [
-            ['id' => 'report', 'name' => 'Portfolio und bankfachliche Planung', 'color' => '#ee0000'],
-            ['id' => 'fi', 'name' => 'FI-Planung', 'color' => '#ff8f00'],
-            ['id' => 'schwerpunkte', 'name' => 'Schwerpunkte', 'color' => '#2c57d2'],
-            ['id' => 'leistungen', 'name' => 'Unterstützungsleistungen', 'color' => '#9b348e'],
+        'title' => 'Rolloutprozess und Rolloutreport',
+        'subtitle' => 'Vom Portfolio im Dezember 2026 bis zum Abgleich der Unterstützungsleistungen im Oktober 2027',
+        'axis' => ['start' => '2026-07', 'months' => 18],
+        'processes' => [
+            ['id' => 'rollout', 'name' => 'Rolloutprozess', 'color' => '#ee0000'],
+            ['id' => 'report', 'name' => 'Rolloutreport', 'color' => '#2c57d2'],
             ['id' => 'roap', 'name' => 'Termine RO-AP', 'color' => '#009864'],
         ],
+        'actors' => [
+            ['id' => 'dsgv', 'name' => 'DSGV', 'detail' => 'GVOR, Umsetzungsmanagement'],
+            ['id' => 'tpl', 'name' => 'TPL / PL', 'detail' => 'TP-RO'],
+            ['id' => 'fi', 'name' => 'FI', 'detail' => ''],
+            ['id' => 'dsv', 'name' => 'DSV', 'detail' => ''],
+            ['id' => 'rv', 'name' => 'RV', 'detail' => 'Regionalverbände'],
+            ['id' => 'inst', 'name' => 'Institute', 'detail' => 'Sparkassen'],
+        ],
         'hints' => [
-            ['title' => 'Kritischer Punkt', 'text' => 'Die Schwerpunkte werden März bis Juni festgelegt. Zu diesem Zeitpunkt stehen die endgültigen Rolloutobjekte erst ab Mitte März fest, die FI-Planung läuft noch und die FI-Klassen kommen erst im Juli/August. Ausgewählt wird also ohne Planung der Unterstützungsleistungen.'],
-            ['title' => 'Mehrjährige Projekte', 'text' => 'Laufende Rolloutobjekte werden fortgeschrieben, nicht neu erfasst. Die Schwerpunkte werden jedes Jahr über alle im Zieljahr aktiven Rolloutobjekte gewählt.'],
-            ['title' => 'Annahmen', 'text' => 'Die Termine für die TPL-Abfrage der Unterstützungsleistungen und für die Bereitstellung durch die RV sind noch offen.'],
+            ['title' => 'Rolloutreport', 'text' => 'Aktualisierung im März (gemeldete Rolloutobjekte mit Klasse A–D) und im September (veröffentlichte Schwerpunkte und synchronisierte U-Leistungen).'],
+            ['title' => 'Kritische Stellen', 'text' => 'Die RV wählen die Schwerpunkte (Ende Juni bis Anfang August), bevor die RO-Unterstützungsliste der FI vorliegt (August, nach APA). Die Meldung der ROO hat nur zwei Wochen Frist. Die Abfrage bei den TPL-RO und die Weitergabe an die Institute fallen teils in die Sommerferien.'],
+            ['title' => 'Mehrjährige Projekte', 'text' => 'Laufende Rolloutobjekte werden in ZIP fortgeschrieben, nicht neu erfasst.'],
         ],
         'entries' => [
-            $step('portfolio', 'dsgv', 'report', 'Portfolio aus der Mittelfristplanung festlegen', '2026-12-01', '2026-12-15', 'Anfang–Mitte Dez.', [], ['Mittelfristplanung'], []),
-            $milestone('portfolio-fest', 'report', 'Portfolio festgelegt', '2026-12-15', 'Mitte Dez. 2026', ['Projektportfolio aus der Mittelfristplanung bestätigt']),
-            $step('bankfachlich', 'tpl', 'report', 'Bankfachliche Rolloutplanung', '2026-12-16', '2027-03-15', 'Mitte Dez.–Mitte März', ['2–3 Monate nach Bestätigung des Portfolios', 'bankfachliche RO-Klasse A–D wird festgeschrieben'], [], []),
-            $step('et3', 'tpl', 'fi', 'ET3 an die FI abgeben', '2026-12-16', '2027-03-15', 'Mitte Dez.–Mitte März', [], [], []),
-            $milestone('roo-fest', 'report', 'Rolloutobjekte und Klasse A–D festgeschrieben', '2027-03-15', 'Mitte März 2027', ['spätestens 3 Monate nach dem Portfolio']),
-            $step('fi-planung', 'fi', 'fi', 'Planung des FI-Rollouts', '2027-03-16', '2027-06-30', 'März–Juni 2027', [], [], ['FI-Rolloutplanung']),
-            $step('auswahl', 'rv', 'schwerpunkte', 'Schwerpunkte auswählen', '2027-03-16', '2027-06-30', 'März–Juni 2027', ['ohne Planung der Unterstützungsleistungen', 'FI-Klassen liegen noch nicht vor'], [], []),
-            $milestone('schwerpunkte-fest', 'schwerpunkte', 'Schwerpunkte 2028 festgelegt', '2027-06-30', 'Ende Juni 2027', []),
-            $step('roo-liste', 'dsgv', 'fi', 'Liste aller Rolloutobjekte an die FI', '2027-07-01', '2027-08-31', 'Juli–Aug. 2027', [], [], []),
-            $step('fi-klassen', 'fi', 'fi', 'VDL-Klasse 1–3 je Rolloutobjekt', '2027-07-01', '2027-08-31', 'Juli–Aug. 2027', [], [], []),
-            $milestone('fi-klassen-fest', 'fi', 'FI-Klassen festgelegt', '2027-08-31', 'Ende Aug. 2027', []),
-            $step('fi-leistungen', 'fi', 'leistungen', 'Unterstützungsleistungen mit TPL / TP-RO abstimmen', '2027-09-01', '2027-09-30', 'ab Sept. 2027 (offen)', ['nur für die Schwerpunkte'], [], []),
-            $step('tpl-leistungen', 'tpl', 'leistungen', 'Unterstützungsleistungen für die Schwerpunkte festlegen', '2027-09-01', '2027-09-30', 'ab Sept. 2027 (offen)', ['nur für die Schwerpunkte', 'bankfachliche Leistungen wären schon ab Juli möglich'], [], ['bankfachliche Leistungen (zentral)']),
-            $step('rv-bereitstellung', 'rv', 'leistungen', 'Bereitstellung der regionalen Leistungen zusagen', '2027-10-01', '2027-11-30', 'ab Okt. 2027 (offen)', [], [], ['Bereitstellung (selbst, anderer RV, extern, keine), Termin, Ansprechpartner']),
+            $step('portfolio', 'rollout', ['dsgv'], 'Portfolio verabschieden', '2026-12-01', '2026-12-15', 'Dez. 2026', ['Verabschiedung durch den GVOR'], [['roo-abfrage', 'verabschiedetes Portfolio']]),
+            $milestone('portfolio-ok', 'rollout', 'Portfolio verabschiedet', '2026-12-15', 'Dez. 2026'),
+            $step('roo-abfrage', 'rollout', ['dsgv'], 'ROO bei PL und TPL abfragen', '2027-02-01', '2027-02-05', 'Anfang Feb.', ['durch das Umsetzungsmanagement', 'Hinweis: FI und DSV benötigen die Angaben u. a. für ihre Rolloutplanung'], [['roo-meldung', 'Abfrage der ROO namentlich mit bankfachlicher Klasse A–D']]),
+            $step('roo-meldung', 'rollout', ['tpl'], 'ROO melden über ZIP', '2027-02-01', '2027-02-15', 'Feb., Frist 2 Wochen', ['Eintragung bzw. Aktualisierung in ZIP'], [['roo-fi', 'ROO mit bankfachlicher RO-Klasse A–D'], ['report-maerz', 'ROO mit Klasse A–D']]),
+            $milestone('roo-ok', 'rollout', 'ROO mit Klasse A–D gemeldet', '2027-02-15', 'Mitte Feb.'),
+            $step('roo-fi', 'rollout', ['dsgv'], 'Lieferung der ROO an die FI', '2027-02-22', '2027-02-26', 'Ende Feb.', [], [['fi-planung', 'ROO mit bankfachlicher RO-Klasse']]),
+            $step('report-maerz', 'report', ['dsgv'], 'Aktualisierung des Rolloutreports', '2027-03-01', '2027-03-19', 'März', ['Stand: gemeldete ROO mit Klasse A–D']),
+            $step('fi-planung', 'rollout', ['fi'], 'Planung der RO-Unterstützung', '2027-03-01', '2027-06-18', 'März–Juni', [], [], ['Planung der RO-Unterstützung']),
+            $step('vdl-klassen', 'rollout', ['fi'], 'Versand der RO-Klassen VDL an den DSGV', '2027-06-21', '2027-06-30', 'Ende Juni', ['nach der Juni-SKB'], [['sp-abfrage', 'RO-Klassen VDL je ROO']]),
+            $step('sp-abfrage', 'rollout', ['dsgv'], 'Abfrage der RO-Schwerpunkte bei den RV', '2027-06-28', '2027-07-02', 'Ende Juni', [], [['sp-meldung', 'gesamte Liste der ROO mit RO-Klasse bankfachlich und VDL']]),
+            $step('sp-meldung', 'rollout', ['rv'], 'RO-Schwerpunkte melden', '2027-06-28', '2027-08-06', 'Ende Juni–Anfang Aug.', [], [['sp-veroeff', 'gemeldete RO-Schwerpunkte']]),
+            $step('fi-liste', 'rollout', ['fi'], 'Versand der RO-Unterstützungsliste an den DSGV', '2027-08-09', '2027-08-20', 'Aug.', ['nach der APA'], [['u-meldung', 'RO-Unterstützungsliste der FI']]),
+            $step('sp-veroeff', 'rollout', ['dsgv'], 'Veröffentlichung der RO-Schwerpunkte an die RV', '2027-08-23', '2027-08-31', 'Ende Aug.', [], [['sp-weitergabe', 'veröffentlichte RO-Schwerpunkte'], ['u-meldung', 'RO-Schwerpunkte mit Abfrage der U-Leistungen']]),
+            $milestone('sp-ok', 'rollout', 'RO-Schwerpunkte veröffentlicht', '2027-08-31', 'Ende Aug.'),
+            $step('u-meldung', 'rollout', ['tpl'], 'U-Leistungen für die Schwerpunkte melden', '2027-08-30', '2027-09-17', '3 Wochen ab Ende Aug.', ['Abfrage bei den TPL-RO', '3 Wochen Zeit zu antworten'], [['sync', 'gemeldete U-Leistungen']]),
+            $step('sp-weitergabe', 'rollout', ['rv', 'inst'], 'Weitergabe der Schwerpunkte an die Institute', '2027-08-30', '2027-09-17', 'gleichzeitig', ['nach Eingang der Schwerpunkte']),
+            $step('sync', 'rollout', ['dsgv', 'tpl', 'fi', 'dsv', 'rv'], 'Synchronisation der U-Leistungen', '2027-09-13', '2027-09-17', 'Mitte Sept.', [], [['luecken', 'synchronisierte U-Leistungen'], ['report-sept', 'Schwerpunkte und U-Leistungen']]),
+            $milestone('sync-ok', 'rollout', 'U-Leistungen synchronisiert', '2027-09-17', 'Mitte Sept.'),
+            $step('report-sept', 'report', ['dsgv'], 'Aktualisierung des Rolloutreports', '2027-09-20', '2027-09-30', 'Ende Sept.', ['Stand: RO-Schwerpunkte und U-Leistungen']),
+            $step('luecken', 'rollout', ['dsgv'], 'Abgleich auf Lücken', '2027-10-01', '2027-10-29', 'Okt.', ['Gibt es Schwerpunkte ohne Unterstützung?']),
+            $milestone('luecken-ok', 'rollout', 'Lückenabgleich abgeschlossen', '2027-10-29', 'Ende Okt.'),
         ],
     ];
 }
@@ -103,8 +88,8 @@ function ablauf_plan(PDO $db): array {
 
 function ablauf_save(PDO $db, array $raw): array {
     $plan = ablauf_normalize($raw);
-    if (!$plan['spheres']) throw new RuntimeException('Die Ablaufplanung braucht mindestens eine Sphäre.');
-    if (!$plan['themes']) throw new RuntimeException('Die Ablaufplanung braucht mindestens ein Thema.');
+    if (!$plan['processes']) throw new RuntimeException('Die Ablaufplanung braucht mindestens einen Prozess.');
+    if (!$plan['actors']) throw new RuntimeException('Die Ablaufplanung braucht mindestens einen Dienstleister.');
     set_app_setting($db, ABLAUF_PLAN_KEY, json_encode($plan, JSON_UNESCAPED_UNICODE));
     return $plan;
 }
@@ -139,20 +124,34 @@ function ablauf_date(mixed $value): string {
     return $date && $date->format('Y-m-d') === $value ? $value : '';
 }
 
+/** Ältere Planung (Sphären als Zeilen, Themen als Farben) auf Prozesse und Dienstleister umstellen. */
+function ablauf_migrate(array $raw): array {
+    if (isset($raw['processes']) || !isset($raw['themes'])) return $raw;
+    $raw['processes'] = $raw['themes'];
+    $raw['actors'] = $raw['spheres'] ?? [];
+    foreach ((array)($raw['entries'] ?? []) as $i => $entry) {
+        if (!is_array($entry)) continue;
+        $raw['entries'][$i]['process'] = $entry['theme'] ?? '';
+        $raw['entries'][$i]['actors'] = ($entry['sphere'] ?? '') !== '' ? [$entry['sphere']] : [];
+    }
+    return $raw;
+}
+
 /** Prüft und bereinigt eine Planung (aus der Datenbank oder vom Browser). */
 function ablauf_normalize(array $raw): array {
-    // Kennungen müssen nur innerhalb ihrer Art eindeutig sein (Sphäre „fi“ und Thema „fi“ dürfen gleich heißen)
-    $used = ['spheres' => [], 'themes' => [], 'entries' => []];
-    $spheres = [];
-    foreach (array_slice((array)($raw['spheres'] ?? []), 0, 40) as $sphere) {
-        if (!is_array($sphere) || ($name = ablauf_text($sphere['name'] ?? '', 80)) === '') continue;
-        $spheres[] = ['id' => ablauf_id($sphere['id'] ?? '', $used['spheres'], 's'), 'name' => $name, 'detail' => ablauf_text($sphere['detail'] ?? '', 120)];
+    $raw = ablauf_migrate($raw);
+    // Kennungen müssen nur innerhalb ihrer Art eindeutig sein (Dienstleister „fi“ und Prozess „fi“ dürfen gleich heißen)
+    $used = ['actors' => [], 'processes' => [], 'entries' => []];
+    $actors = [];
+    foreach (array_slice((array)($raw['actors'] ?? []), 0, 40) as $actor) {
+        if (!is_array($actor) || ($name = ablauf_text($actor['name'] ?? '', 80)) === '') continue;
+        $actors[] = ['id' => ablauf_id($actor['id'] ?? '', $used['actors'], 'a'), 'name' => $name, 'detail' => ablauf_text($actor['detail'] ?? '', 120)];
     }
-    $themes = [];
-    foreach (array_slice((array)($raw['themes'] ?? []), 0, 30) as $theme) {
-        if (!is_array($theme) || ($name = ablauf_text($theme['name'] ?? '', 80)) === '') continue;
-        $color = strtolower((string)($theme['color'] ?? ''));
-        $themes[] = ['id' => ablauf_id($theme['id'] ?? '', $used['themes'], 't'), 'name' => $name, 'color' => preg_match('/^#[0-9a-f]{6}$/', $color) ? $color : '#666666'];
+    $processes = [];
+    foreach (array_slice((array)($raw['processes'] ?? []), 0, 30) as $process) {
+        if (!is_array($process) || ($name = ablauf_text($process['name'] ?? '', 80)) === '') continue;
+        $color = strtolower((string)($process['color'] ?? ''));
+        $processes[] = ['id' => ablauf_id($process['id'] ?? '', $used['processes'], 'p'), 'name' => $name, 'color' => preg_match('/^#[0-9a-f]{6}$/', $color) ? $color : '#666666'];
     }
     $hints = [];
     foreach (array_slice((array)($raw['hints'] ?? []), 0, 10) as $hint) {
@@ -160,8 +159,11 @@ function ablauf_normalize(array $raw): array {
         $title = ablauf_text($hint['title'] ?? '', 120); $text = ablauf_text($hint['text'] ?? '', 1000);
         if ($title !== '' || $text !== '') $hints[] = ['title' => $title, 'text' => $text];
     }
-    $sphereIds = array_column($spheres, 'id');
-    $themeIds = array_column($themes, 'id');
+    $axisStart = (string)($raw['axis']['start'] ?? '');
+    if (!preg_match('/^(\d{4})-(0[1-9]|1[0-2])$/', $axisStart)) $axisStart = '';
+    $months = (int)($raw['axis']['months'] ?? 18);
+    $actorIds = array_column($actors, 'id');
+    $processIds = array_column($processes, 'id');
     $entries = [];
     foreach (array_slice((array)($raw['entries'] ?? []), 0, ABLAUF_MAX_ENTRIES) as $entry) {
         if (!is_array($entry)) continue;
@@ -172,16 +174,14 @@ function ablauf_normalize(array $raw): array {
         $end = $kind === 'milestone' ? '' : ablauf_date($entry['end'] ?? '');
         if ($end !== '' && $end < $start) [$start, $end] = [$end, $start];
         if ($end === $start) $end = '';
-        $sphere = (string)($entry['sphere'] ?? '');
-        $theme = (string)($entry['theme'] ?? '');
-        if ($kind === 'step' && !in_array($sphere, $sphereIds, true)) $sphere = $sphereIds[0] ?? '';
-        if ($kind !== 'step') $sphere = '';
-        if ($kind === 'pause') $theme = '';
-        elseif (!in_array($theme, $themeIds, true)) $theme = $themeIds[0] ?? '';
+        $process = (string)($entry['process'] ?? '');
+        if ($kind === 'pause') $process = '';
+        elseif (!in_array($process, $processIds, true)) $process = $processIds[0] ?? '';
+        $entryActors = $kind === 'step' ? array_values(array_unique(array_intersect(array_map('strval', (array)($entry['actors'] ?? [])), $actorIds))) : [];
         $entries[] = [
-            'id' => ablauf_id($entry['id'] ?? '', $used['entries'], 'e'), 'kind' => $kind, 'sphere' => $sphere, 'theme' => $theme,
+            'id' => ablauf_id($entry['id'] ?? '', $used['entries'], 'e'), 'kind' => $kind, 'process' => $process, 'actors' => $entryActors,
             'title' => $title, 'start' => $start, 'end' => $end, 'label' => ablauf_text($entry['label'] ?? '', 60),
-            'points' => ablauf_lines($entry['points'] ?? []),
+            'points' => $kind === 'pause' ? [] : ablauf_lines($entry['points'] ?? []),
             'gets' => $kind === 'step' ? ablauf_lines($entry['gets'] ?? []) : [],
             'delivers' => $kind === 'step' ? ablauf_lines($entry['delivers'] ?? []) : [],
             'flows' => $kind === 'step' && is_array($entry['flows'] ?? null) ? $entry['flows'] : [],
@@ -200,10 +200,17 @@ function ablauf_normalize(array $raw): array {
     }
     unset($entry);
     usort($entries, static fn(array $a, array $b): int => [$a['start'], $a['end'] ?: $a['start']] <=> [$b['start'], $b['end'] ?: $b['start']]);
+    // Ohne Startmonat: Juli vor dem ersten Eintrag (bzw. des laufenden Jahres)
+    if ($axisStart === '') {
+        $first = $entries[0]['start'] ?? date('Y-m-d');
+        $year = (int)substr($first, 0, 4); if ((int)substr($first, 5, 2) < 7) $year--;
+        $axisStart = sprintf('%04d-07', $year);
+    }
     return [
         'title' => ablauf_text($raw['title'] ?? '', 160) ?: 'Ablaufplanung',
         'subtitle' => ablauf_text($raw['subtitle'] ?? '', 240),
-        'spheres' => $spheres, 'themes' => $themes, 'hints' => $hints, 'entries' => $entries,
+        'axis' => ['start' => $axisStart, 'months' => max(6, min(36, $months))],
+        'processes' => $processes, 'actors' => $actors, 'hints' => $hints, 'entries' => $entries,
     ];
 }
 
@@ -221,14 +228,12 @@ function ablauf_logo_svg(): string {
 function render_ablauf_board(array $plan, bool $editable): void { ?>
 <div class="ablauf" data-ablauf<?= $editable ? ' data-ablauf-edit' : '' ?>>
   <div class="ablauf-kopf">
-    <div>
-      <h1 class="ablauf-titel" data-ablauf-title><?= e($plan['title']) ?></h1>
-      <p class="ablauf-untertitel" data-ablauf-subtitle><?= e($plan['subtitle']) ?></p>
-    </div>
+    <h1 class="ablauf-titel" data-ablauf-title><?= e($plan['title']) ?></h1>
+    <p class="ablauf-untertitel" data-ablauf-subtitle><?= e($plan['subtitle']) ?></p>
   </div>
-  <div class="ablauf-filter" data-ablauf-filter aria-label="Themen ein- und ausblenden"></div>
+  <div class="ablauf-filter" data-ablauf-filter aria-label="Prozesse ein- und ausblenden"></div>
   <div class="ablauf-scroll"><div class="ablauf-raster" data-ablauf-grid></div></div>
-  <p class="ablauf-leer" data-ablauf-empty hidden>Keine Einträge sichtbar. Bitte im Filter oben Themen einblenden.</p>
+  <p class="ablauf-leer" data-ablauf-empty hidden>Keine Einträge sichtbar. Bitte im Filter oben Prozesse einblenden.</p>
   <div class="ablauf-legende" data-ablauf-legend></div>
   <div class="ablauf-hinweise" data-ablauf-hints></div>
   <script type="application/json" data-ablauf-data><?= ablauf_json($plan) ?></script>
@@ -245,7 +250,7 @@ function render_ablauf(PDO $db, array $config): void {
   <button type="button" class="btn btn-outline-primary btn-sm" data-ablauf-add="step" hidden>+ Schritt</button>
   <button type="button" class="btn btn-outline-primary btn-sm" data-ablauf-add="milestone" hidden>+ Meilenstein</button>
   <button type="button" class="btn btn-outline-secondary btn-sm" data-ablauf-add="pause" hidden>+ Pause</button>
-  <button type="button" class="btn btn-outline-secondary btn-sm" data-ablauf-settings hidden>Sphären, Themen, Titel</button>
+  <button type="button" class="btn btn-outline-secondary btn-sm" data-ablauf-settings hidden>Prozesse, Dienstleister, Zeitraum</button>
   <a class="btn btn-primary btn-sm" href="?page=ablauf-praesentation" target="_blank" rel="noopener">Export: Präsentationsansicht</a>
 </div>
 <div class="card"><div class="card-body p-3 p-lg-4"><?php render_ablauf_board($plan, true); ?></div></div>
@@ -255,34 +260,39 @@ function render_ablauf(PDO $db, array $config): void {
 <div class="modal fade" id="ablaufEntryModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-lg modal-dialog-scrollable"><form class="modal-content" data-ablauf-entry-form>
   <div class="modal-header"><h2 class="modal-title h5" data-ablauf-entry-heading>Eintrag</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Schließen"></button></div>
   <div class="modal-body"><div class="row g-3">
-    <div class="col-md-4"><label class="form-label">Art</label><select class="form-select" name="kind"><option value="step">Schritt</option><option value="milestone">Meilenstein</option><option value="pause">Pause (über alle Sphären)</option></select></div>
-    <div class="col-md-4" data-for-kind="step"><label class="form-label">Sphäre</label><select class="form-select" name="sphere"></select></div>
-    <div class="col-md-4" data-for-kind="step,milestone"><label class="form-label">Thema (Farbe)</label><select class="form-select" name="theme"></select></div>
+    <div class="col-md-4"><label class="form-label">Art</label><select class="form-select" name="kind"><option value="step">Schritt</option><option value="milestone">Meilenstein</option><option value="pause">Pause (über alle Prozesse)</option></select></div>
+    <div class="col-md-8" data-for-kind="step,milestone"><label class="form-label">Prozess (Zeile und Farbe)</label><select class="form-select" name="process"></select></div>
+    <div class="col-12" data-for-kind="step"><label class="form-label">Dienstleister <span class="text-secondary small">(einer oder mehrere)</span></label><div class="d-flex flex-wrap gap-3" data-ablauf-actors></div></div>
     <div class="col-12"><label class="form-label">Überschrift</label><input class="form-control" name="title" maxlength="160" required></div>
-    <div class="col-12" data-for-kind="milestone"><div class="alert alert-light border small mb-0">Ein Meilenstein zeigt einen <strong>erreichten Status</strong> (z. B. „Portfolio festgelegt“), nicht den Beginn einer Phase oder Aufgabe. Was beginnt, gehört als Schritt in die passende Sphäre.</div></div>
+    <div class="col-12" data-for-kind="milestone"><div class="alert alert-light border small mb-0">Ein Meilenstein zeigt einen <strong>erreichten Status</strong> (z. B. „Portfolio verabschiedet“), nicht den Beginn einer Phase oder Aufgabe. Was beginnt, gehört als Schritt in den passenden Prozess.</div></div>
     <div class="col-md-4"><label class="form-label" data-start-label>Von</label><input type="date" class="form-control" name="start" required></div>
     <div class="col-md-4" data-for-kind="step,pause"><label class="form-label">Bis <span class="text-secondary small">(leer = ein Tag)</span></label><input type="date" class="form-control" name="end"></div>
-    <div class="col-md-4"><label class="form-label">Zeitangabe <span class="text-secondary small">(optional)</span></label><input class="form-control" name="label" maxlength="60" placeholder="z. B. Mitte 2027"><div class="form-text">Ersetzt das Datum in der Zeitleiste.</div></div>
+    <div class="col-md-4"><label class="form-label">Zeitangabe <span class="text-secondary small">(optional)</span></label><input class="form-control" name="label" maxlength="60" placeholder="z. B. Ende Feb."><div class="form-text">Ersetzt das Datum auf dem Kästchen.</div></div>
     <div class="col-12" data-for-kind="step,milestone"><label class="form-label">Beschreibung in Stichpunkten <span class="text-secondary small">(eine Zeile je Punkt)</span></label><textarea class="form-control" name="points" rows="3"></textarea></div>
     <div class="col-md-6" data-for-kind="step"><label class="form-label">bekommen <span class="text-secondary small">(was nicht per Übergabe ankommt)</span></label><textarea class="form-control" name="gets" rows="3"></textarea><div class="form-text" data-ablauf-incoming></div></div>
     <div class="col-md-6" data-for-kind="step"><label class="form-label">liefern <span class="text-secondary small">(was an keinen Schritt geht)</span></label><textarea class="form-control" name="delivers" rows="3"></textarea><div class="form-text">Übergaben unten erscheinen hier automatisch unter „liefern“ und beim Ziel mit demselben Text unter „bekommen“.</div></div>
-    <div class="col-12" data-for-kind="step"><label class="form-label mb-1">Übergaben an andere Schritte</label><div class="form-text mt-0 mb-2">Erscheinen als Pfeil im Zeitstrahl: „liefert an“ als Pfeil, „stimmt ab mit“ als gestrichelter Doppelpfeil.</div><div class="vstack gap-2" data-ablauf-flows></div><button type="button" class="btn btn-outline-secondary btn-sm mt-2" data-ablauf-flow-add>+ Übergabe</button></div>
+    <div class="col-12" data-for-kind="step"><label class="form-label mb-1">Übergaben an andere Schritte</label><div class="form-text mt-0 mb-2">Erscheinen als Pfeil im Zeitstrahl, auch zwischen Prozessen: „liefert an“ als Pfeil, „stimmt ab mit“ als gestrichelter Doppelpfeil.</div><div class="vstack gap-2" data-ablauf-flows></div><button type="button" class="btn btn-outline-secondary btn-sm mt-2" data-ablauf-flow-add>+ Übergabe</button></div>
   </div></div>
   <div class="modal-footer"><button type="button" class="btn btn-outline-danger me-auto" data-ablauf-delete>Löschen</button><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Abbrechen</button><button class="btn btn-primary">Übernehmen und speichern</button></div>
 </form></div></div>
 
 <div class="modal fade" id="ablaufSettingsModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-scrollable"><form class="modal-content" data-ablauf-settings-form>
-  <div class="modal-header"><h2 class="modal-title h5">Sphären, Themen und Titel</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Schließen"></button></div>
+  <div class="modal-header"><h2 class="modal-title h5">Prozesse, Dienstleister, Zeitraum und Titel</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Schließen"></button></div>
   <div class="modal-body">
-    <div class="row g-3 mb-4"><div class="col-md-6"><label class="form-label">Titel</label><input class="form-control" name="title" maxlength="160"></div><div class="col-md-6"><label class="form-label">Untertitel</label><input class="form-control" name="subtitle" maxlength="240"></div></div>
+    <div class="row g-3 mb-4">
+      <div class="col-md-6"><label class="form-label">Titel</label><input class="form-control" name="title" maxlength="160"></div>
+      <div class="col-md-6"><label class="form-label">Untertitel</label><input class="form-control" name="subtitle" maxlength="240"></div>
+      <div class="col-md-3"><label class="form-label">Zeitstrahl ab</label><input type="month" class="form-control" name="axis_start" required></div>
+      <div class="col-md-3"><label class="form-label">Anzahl Monate</label><input type="number" class="form-control" name="axis_months" min="6" max="36" required></div>
+    </div>
     <div class="row g-4">
-      <div class="col-lg-6"><h3 class="h6">Sphären <span class="text-secondary fw-normal small">(Bahnen, von oben nach unten)</span></h3><div class="vstack gap-2" data-ablauf-list="spheres"></div><button type="button" class="btn btn-outline-secondary btn-sm mt-2" data-ablauf-list-add="spheres">+ Sphäre</button></div>
-      <div class="col-lg-6"><h3 class="h6">Themen <span class="text-secondary fw-normal small">(Farbe, Legende und Filter)</span></h3><div class="vstack gap-2" data-ablauf-list="themes"></div><button type="button" class="btn btn-outline-secondary btn-sm mt-2" data-ablauf-list-add="themes">+ Thema</button></div>
+      <div class="col-lg-6"><h3 class="h6">Prozesse <span class="text-secondary fw-normal small">(Zeilen von oben nach unten, Farbe, Legende und Filter)</span></h3><div class="vstack gap-2" data-ablauf-list="processes"></div><button type="button" class="btn btn-outline-secondary btn-sm mt-2" data-ablauf-list-add="processes">+ Prozess</button></div>
+      <div class="col-lg-6"><h3 class="h6">Dienstleister <span class="text-secondary fw-normal small">(Etiketten auf den Kästchen)</span></h3><div class="vstack gap-2" data-ablauf-list="actors"></div><button type="button" class="btn btn-outline-secondary btn-sm mt-2" data-ablauf-list-add="actors">+ Dienstleister</button></div>
       <div class="col-12"><h3 class="h6">Hinweise unter dem Zeitstrahl</h3><div class="vstack gap-2" data-ablauf-list="hints"></div><button type="button" class="btn btn-outline-secondary btn-sm mt-2" data-ablauf-list-add="hints">+ Hinweis</button></div>
     </div>
-    <p class="small text-secondary mt-3 mb-0">Sphären und Themen lassen sich nur löschen, wenn kein Eintrag sie mehr nutzt.</p>
+    <p class="small text-secondary mt-3 mb-0">Prozesse und Dienstleister lassen sich nur löschen, wenn kein Eintrag sie mehr nutzt.</p>
   </div>
-  <div class="modal-footer"><button type="submit" form="ablaufResetForm" class="btn btn-outline-danger me-auto" data-confirm="Die aktuelle Planung wird vollständig durch die Vorbelegung (Erstbefüllung) ersetzt. Fortfahren?">Vorbelegung laden</button><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Abbrechen</button><button class="btn btn-primary">Übernehmen und speichern</button></div>
+  <div class="modal-footer"><button type="submit" form="ablaufResetForm" class="btn btn-outline-danger me-auto" data-confirm="Die aktuelle Planung wird vollständig durch die Vorbelegung (Rolloutprozess) ersetzt. Fortfahren?">Vorbelegung laden</button><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Abbrechen</button><button class="btn btn-primary">Übernehmen und speichern</button></div>
 </form></div></div>
 <form method="post" id="ablaufResetForm" hidden><?= csrf_field() ?><input type="hidden" name="action" value="reset_ablauf_plan"></form>
 <script src="assets/ablauf.js?v=<?= rawurlencode((string)$config['app_version']) ?>"></script>

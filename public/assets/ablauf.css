@@ -1,10 +1,10 @@
-/* Ablaufplanung: Zeitstrahl, Meilensteine, Sphären-Bahnen (Menüseite und Präsentationsansicht) */
+/* Ablaufplanung: Monatsraster, Meilensteine, Prozess-Zeilen (Menüseite und Präsentationsansicht) */
 .ablauf {
   --ablauf-rot: #ee0000;
   --ablauf-linie: #d9d9d9;
   --ablauf-text-2: #444;
   --ablauf-text-3: #666;
-  --ablauf-bahn-breite: 150px;
+  --ablauf-bahn-breite: 130px;
   color: #000;
   font-size: 13px;
   line-height: 1.32;
@@ -30,36 +30,38 @@
 .ablauf-chip.ist-aus .ablauf-chip-farbe { opacity: .3; }
 .ablauf-chip-alle { padding-left: 11px; color: var(--ablauf-text-2); }
 
-/* Raster */
+/* Raster: Spalte 1 = Zeilenbeschriftung, danach Halbmonate */
+.ablauf { --ablauf-halbmonat: 40px; }
 .ablauf-scroll { overflow-x: auto; padding-bottom: 4px; }
-.ablauf-raster { position: relative; display: grid; column-gap: 26px; min-width: min-content; margin-top: 6px; }
-.ablauf-achse {
-  position: relative; padding: 12px 2px 8px; border-top: 3px solid #000;
-  border-bottom: 1px solid var(--ablauf-linie); font-size: 12px; color: var(--ablauf-text-2);
-}
-.ablauf-achse-titel { border-bottom: 0; border-top: 3px solid transparent; }
-.ablauf-achse b { display: block; font-size: 13.5px; color: #000; }
-.ablauf-achse span { display: block; }
-.ablauf-achse::before {
-  content: ""; position: absolute; top: -7px; left: 0;
-  width: 11px; height: 11px; border-radius: 50%; background: #fff; border: 2px solid #000;
-}
-.ablauf-achse.ist-pause::before { display: none; }
-.ablauf-achse.ist-pause { border-top-style: dotted; }
+.ablauf-raster { position: relative; display: grid; row-gap: 6px; min-width: min-content; margin-top: 6px; }
+.ablauf-jahr { border-top: 3px solid #000; padding: 4px 6px 0; font-weight: 700; font-size: 13px; border-left: 1px solid var(--ablauf-linie); }
+.ablauf-monat { padding: 2px 6px 6px; font-size: 12px; color: var(--ablauf-text-2); border-left: 1px solid var(--ablauf-linie); border-bottom: 1px solid #000; white-space: nowrap; }
+.ablauf-ecke { border-top: 3px solid #000; border-bottom: 1px solid #000; }
+.ablauf-monatslinie { border-left: 1px solid var(--ablauf-linie); pointer-events: none; }
+.ablauf-monatslinie.ist-ungerade { background: rgba(0, 0, 0, .018); }
+.ablauf-band { background: color-mix(in srgb, var(--farbe, #999) 6%, transparent); border-bottom: 1px solid var(--ablauf-linie); margin-bottom: -3px; margin-top: -3px; }
+.ablauf-band.ist-meilensteine { background: #fafafa; }
 .ablauf-bahn {
-  padding: 10px 8px 10px 0; border-bottom: 1px solid var(--ablauf-linie);
-  font-size: 12px; color: var(--ablauf-text-2);
+  position: sticky; left: 0; z-index: 2; background: #fff;
+  padding: 8px 10px 8px 8px; border-left: 4px solid var(--farbe, #999); border-bottom: 1px solid var(--ablauf-linie);
+  margin: -3px 0; font-size: 12px; color: var(--ablauf-text-2);
 }
-.ablauf-bahn b { display: block; font-size: 13px; color: #000; }
-.ablauf-bahn span { display: block; }
-.ablauf-bahn-meilensteine { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ablauf-text-3); background: #fafafa; padding-left: 6px; }
-.ablauf-zelle { border-bottom: 1px solid var(--ablauf-linie); padding: 6px 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.ablauf-zelle-meilensteine { background: #fafafa; }
+.ablauf-bahn b { display: block; font-size: 13.5px; color: #000; overflow-wrap: anywhere; hyphens: auto; }
+.ablauf-bahn.ist-meilensteine { border-left-color: #000; }
+.ablauf-bahn.ist-meilensteine b { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ablauf-text-3); font-weight: 400; }
 .ablauf-bahn-plus { margin-top: 6px; border: 1px dashed #999; background: #fff; border-radius: 4px; font-size: 11.5px; padding: 1px 7px; color: var(--ablauf-text-2); cursor: pointer; }
+.ablauf-heute { position: relative; pointer-events: none; z-index: 0; }
+.ablauf-heute::before { content: ""; position: absolute; top: 0; bottom: 0; left: var(--anteil, 0); border-left: 2px solid #ee0000; }
+.ablauf-heute span { position: absolute; top: 0; left: calc(var(--anteil, 0) + 4px); font-size: 10px; color: #ee0000; text-transform: uppercase; letter-spacing: .06em; background: #fff; padding: 0 2px; }
+.ablauf-ausserhalb { margin: 6px 0 0; font-size: 12px; color: var(--ablauf-text-3); }
 
 /* Karten */
+.ablauf-karte-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 4px; }
+.ablauf-datum { font-size: 11.5px; color: var(--ablauf-text-2); margin-right: 4px; }
+.ablauf-dl { font-size: 10.5px; font-weight: 700; padding: 0 6px; border-radius: 3px; border: 1px solid #000; line-height: 16px; white-space: nowrap; }
+.ablauf-meilenstein-datum { display: block; font-size: 11px; opacity: .9; }
 .ablauf-karte {
-  position: relative; z-index: 1;
+  position: relative; z-index: 1; margin: 0 4px; min-width: 0; align-self: start;
   background: #fff; border: 1px solid var(--ablauf-linie); border-top: 4px solid var(--farbe);
   padding: 8px 9px 9px;
 }
@@ -73,12 +75,13 @@
 .ablauf-karte li { margin: 1px 0; }
 .ablauf-karte li::marker { color: var(--farbe); }
 .ablauf-rolle { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--ablauf-text-3); margin: 5px 0 1px; }
-.ablauf-meilenstein { position: relative; z-index: 1; background: var(--farbe); color: var(--farbe-text); padding: 8px 10px; }
+.ablauf-meilenstein { position: relative; z-index: 1; margin: 0 4px; align-self: start; min-width: 0; background: var(--farbe); color: var(--farbe-text); padding: 8px 10px; }
 .ablauf-meilenstein-kopf { display: flex; align-items: baseline; gap: 7px; }
 .ablauf-meilenstein b { font-size: 13.5px; }
 .ablauf-meilenstein p { margin: 3px 0 0; font-size: 12px; }
 .ablauf-raute { flex: none; width: 9px; height: 9px; background: currentColor; transform: rotate(45deg); }
 .ablauf-pause {
+  position: relative; z-index: 0; margin: -3px 0;
   background: repeating-linear-gradient(135deg, #f1f1f1 0 6px, #fafafa 6px 12px);
   border-left: 1px dashed var(--ablauf-linie); border-right: 1px dashed var(--ablauf-linie);
   display: flex; align-items: center; justify-content: center;
@@ -97,9 +100,8 @@
 /* Liste für schmale Bildschirme */
 .ablauf-liste { display: none; }
 .ablauf-liste-gruppe { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
-.ablauf-liste-zeit { font-weight: 600; border-bottom: 2px solid #000; padding-bottom: 3px; }
-.ablauf-liste-gruppe.ist-pause .ablauf-liste-zeit { color: var(--ablauf-text-3); border-bottom-style: dotted; font-weight: 400; }
-.ablauf-liste-sphaere { font-size: 11px; color: var(--ablauf-text-3); margin-bottom: 3px; }
+.ablauf-liste-zeit { font-weight: 600; border-bottom: 3px solid var(--farbe, #000); padding-bottom: 3px; }
+.ablauf-liste .ablauf-karte, .ablauf-liste .ablauf-meilenstein { margin: 0; align-self: stretch; }
 @media (max-width: 899px) {
   .ablauf-scroll { display: none; }
   .ablauf-liste { display: block; }

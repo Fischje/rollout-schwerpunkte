@@ -1,4 +1,4 @@
-# Rollout-Schwerpunkte 0.1.87
+# Rollout-Schwerpunkte 0.1.88
 
 Geschützte PHP-/SQLite-Webanwendung zur Planung von Schwerpunkt-Projekten,
 Rolloutobjekten und Unterstützungsleistungen durch FI, DSV und zwölf
@@ -67,50 +67,49 @@ Regionalverbände.
 
 ## Ablaufplanung
 
-Die Seite **Ablaufplanung** zeigt den Jahresprozess als Zeitstrahl: oben die
-Zeitleiste mit Datum (Zeitraum und Kalenderwoche oder eine eigene Zeitangabe wie
-„Mitte 2027“), darunter eine Zeile mit den Meilensteinen und danach je Sphäre
-(z. B. DSGV, Verbunddienstleister, FI, DSV, TPL/PL, Projekte,
-Regionalverbände) eine Bahn mit den Schritten. Jeder Zeitraum bildet eine
-Spalte; ein Meilenstein steht in der Spalte, deren Zeitraum sein Datum enthält.
-Pausen (z. B. Weihnachten) erscheinen als schraffierte Spalte über alle Bahnen.
+Die Seite **Ablaufplanung** zeigt den Jahresprozess als Monatsraster: oben die
+Jahre und Monate (Startmonat und Anzahl Monate einstellbar, Vorgabe 18 Monate
+ab Juli 2026), darunter eine Zeile mit den Meilensteinen und danach **je
+Prozess eine Zeile** (z. B. Rolloutprozess, Rolloutreport, Termine RO-AP). Ein
+Kästchen steht vom Monat seines Beginns bis zu seinem Ende (mindestens zwei
+Monate breit, damit es lesbar bleibt); überschneiden sich Kästchen eines
+Prozesses, stehen sie untereinander. Pausen erscheinen schraffiert über alle
+Zeilen, eine rote Linie markiert „heute“.
 
-- **Schritt**: Sphäre, Thema, Überschrift, Zeitraum, Stichpunkte sowie
-  „bekommen“ und „liefern“. Schritte werden in zeitlicher Reihenfolge
+- **Schritt**: Prozess, ein oder mehrere Dienstleister (DL, z. B. DSGV,
+  TPL / PL, FI, DSV, RV, Institute; als Kennzeichen auf dem Kästchen),
+  Überschrift, Zeitraum, eigene Zeitangabe (z. B. „Ende Feb.“), Stichpunkte
+  sowie „bekommen“ und „liefern“. Schritte werden in zeitlicher Reihenfolge
   durchnummeriert.
-- **Übergaben** verbinden Schritte über die Sphären hinweg: „liefert an“ als
+- **Übergaben** verbinden Schritte, auch zwischen Prozessen: „liefert an“ als
   Pfeil, „stimmt ab mit“ als gestrichelter Doppelpfeil, jeweils mit kurzem
-  Text (z. B. FI → TPL/TP-RO: Unterstützungsleistungen). Gepflegt wird eine
-  Übergabe nur beim Absender. Derselbe Text steht dort unter „liefern“ (→) und
-  beim Ziel unter „bekommen“ (←), Abstimmungen auf beiden Karten unter „stimmt
-  ab mit“ (↔). Die Felder „bekommen“ und „liefern“ im Formular sind nur für
-  das, was nicht per Übergabe läuft. Über „Übergaben als Pfeile“ im Filter
-  lassen sich die Pfeile ausblenden; Pfeile zu ausgefilterten Schritten
-  entfallen.
-- **Meilensteine** zeigen nur einen erreichten Status (z. B. „Portfolio
-  festgelegt“), nie den Beginn einer Phase oder Aufgabe; das Eingabeformular
-  weist darauf hin.
-- **Themen** haben einen Namen und eine Farbe und bilden die Legende. Über die
-  Themen oben oder die Legende unten lassen sich Farben aus- und einblenden;
-  leere Spalten und Bahnen verschwinden dann. Der Filter wird je Browser
-  gemerkt.
+  Text. Gepflegt wird eine Übergabe nur beim Absender. Derselbe Text steht dort
+  unter „liefern“ (→) und beim Ziel unter „bekommen“ (←), jeweils mit den DL
+  des anderen Kästchens; Abstimmungen auf beiden Karten unter „stimmt ab mit“
+  (↔). Über „Übergaben als Pfeile“ lassen sich die Pfeile ausblenden.
+- **Meilensteine** gehören zu einem Prozess und zeigen nur einen erreichten
+  Status (z. B. „Portfolio verabschiedet“), nie den Beginn einer Phase.
+- **Filter**: Die Prozesse oben (und in der Legende) blenden ganze Zeilen samt
+  ihrer Meilensteine aus und ein. Der Filter wird je Browser gemerkt.
 - **Bearbeiten**: Schalter oben rechts. Ein Klick auf einen Eintrag öffnet ihn,
-  „+ Schritt“, „+ Meilenstein“ und „+ Pause“ legen neue an. Unter „Sphären,
-  Themen, Titel“ werden Bahnen, Themen (mit Farbwahl), Reihenfolge, Titel und
-  die Hinweise unter dem Zeitstrahl gepflegt. Sphären und Themen lassen sich nur
-  löschen, wenn kein Eintrag sie nutzt.
-- **Export: Präsentationsansicht** öffnet in einem neuen Tab nur den Zeitstrahl
-  im Design „Synchronisation Rollout“, ohne Menü und Bearbeitung, mit Filter und
-  Legende. Gedruckt wird im Querformat, ausgeblendete Themen fehlen dann auch in
-  der Legende.
+  „+ Schritt“ (auch je Zeile), „+ Meilenstein“ und „+ Pause“ legen neue an.
+  Unter „Prozesse, Dienstleister, Zeitraum“ werden Prozesse (mit Farbe),
+  Dienstleister, Reihenfolge, Titel, Zeitraum der Achse und die Hinweise
+  gepflegt. Prozesse und Dienstleister lassen sich nur löschen, wenn kein
+  Eintrag sie nutzt. Einträge außerhalb des gezeigten Zeitraums werden gezählt.
+- **Export: Präsentationsansicht** öffnet in einem neuen Tab nur das Raster im
+  Design „Synchronisation Rollout“, ohne Menü und Bearbeitung, mit Filter und
+  Legende. Gedruckt wird im Querformat.
 
 Gespeichert wird die ganze Planung als JSON in `app_settings` (Schlüssel
-`ablauf_plan`); das Datenbankschema bleibt unverändert. Ohne gespeicherte
-Planung erscheint die Vorbelegung: die Erstbefüllung vom Portfolio Mitte
-Dezember 2026 bis zu den Unterstützungsleistungen für die Schwerpunkte 2028.
-„Vorbelegung laden“ (unter „Sphären, Themen, Titel“) ersetzt die gespeicherte
-Planung nach Rückfrage wieder durch diese Vorbelegung. Code: `src/ablaufplanung.php`, `public/assets/ablauf.js`,
-`public/assets/ablauf.css`.
+`ablauf_plan`); das Datenbankschema bleibt unverändert. Ältere Planungen
+(Sphären und Themen) werden beim Laden umgewandelt: Themen werden Prozesse,
+Sphären Dienstleister. Ohne gespeicherte Planung erscheint die Vorbelegung: der
+Rolloutprozess vom Portfolio-Beschluss im Dezember 2026 bis zum Lückenabgleich
+im Oktober 2027, dazu die Aktualisierungen des Rolloutreports im März und
+September. „Vorbelegung laden“ ersetzt die gespeicherte Planung nach Rückfrage
+durch diese Vorbelegung. Code: `src/ablaufplanung.php`,
+`public/assets/ablauf.js`, `public/assets/ablauf.css`.
 
 ## E-Mail-Entwürfe für die RV-Abfrage
 
@@ -422,7 +421,7 @@ Regel entlang der jeweiligen Klassenreihenfolge.
 
 ## Versionierung
 
-Aktueller Stand: **0.1.87**. Die Version steht ausschließlich im obersten Eintrag
+Aktueller Stand: **0.1.88**. Die Version steht ausschließlich im obersten Eintrag
 von `CHANGELOG.md` und wird oben links angezeigt; ein Klick darauf öffnet den
 Änderungsverlauf. Die dritte Stelle wird bei jeder Auslieferung automatisch
 erhöht; die erste und zweite Stelle nur auf ausdrückliche Anweisung.

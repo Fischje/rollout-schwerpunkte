@@ -1,5 +1,14 @@
 # Änderungsverlauf
 
+## 0.1.88
+
+- Ablaufplanung neu gegliedert: Jede Zeile steht für einen Prozess (Rolloutprozess, Rolloutreport, Termine RO-AP). Ein Kästchen kann mehrere Dienstleister haben (DSGV, TPL / PL, FI, DSV, RV, Institute); sie stehen als Kennzeichen auf dem Kästchen
+- X-Achse als Monatsraster mit Jahren und Monaten, Vorgabe 18 Monate ab Juli 2026, Startmonat und Anzahl Monate einstellbar. Kästchen stehen an ihrem Zeitraum, überlappende Kästchen untereinander; Linie für „heute“
+- Der Filter oben blendet ganze Prozesse (Zeilen) aus und ein
+- Neue Vorbelegung: Rolloutprozess vom Portfolio-Beschluss im GVOR (Dezember) über ROO-Abfrage mit bankfachlicher Klasse A–D, FI-Planung, RO-Klassen VDL, Schwerpunktabfrage bei den RV, Unterstützungsliste der FI, Veröffentlichung der Schwerpunkte, Abfrage der U-Leistungen und Synchronisation bis zum Lückenabgleich im Oktober; Aktualisierung des Rolloutreports im März und September
+- Ältere Planungen werden beim Laden umgewandelt (Themen → Prozesse, Sphären → Dienstleister)
+- Keine Änderung am Datenbankschema
+
 ## 0.1.87
 
 - Ablaufplanung: Eine Übergabe steht jetzt auf beiden Karten mit demselben Text, beim Absender unter „liefern“ (→ Ziel) und beim Ziel unter „bekommen“ (← Absender). Abstimmungen stehen auf beiden Karten unter „stimmt ab mit“ (↔). Die eigene Zeile „Übergaben“ entfällt
