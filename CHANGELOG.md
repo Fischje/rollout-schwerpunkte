@@ -1,5 +1,12 @@
 # Änderungsverlauf
 
+## 0.1.89
+
+- Ablaufplanung: Die Achse zeigt standardmäßig 20 Monate (Juli 2026 bis Februar 2028)
+- Vorbelegung: Die ROO gehen Ende Februar an FI und DSV. Die Planung der RO-Unterstützung (März bis Juni) machen FI und DSV
+- Neuer Hinweis „Abkürzungen“ (u. a. SKB = Sparkassenboard, APA = Anwendungs- und Planungsausschuss)
+- Keine Änderung am Datenbankschema
+
 ## 0.1.88
 
 - Ablaufplanung neu gegliedert: Jede Zeile steht für einen Prozess (Rolloutprozess, Rolloutreport, Termine RO-AP). Ein Kästchen kann mehrere Dienstleister haben (DSGV, TPL / PL, FI, DSV, RV, Institute); sie stehen als Kennzeichen auf dem Kästchen

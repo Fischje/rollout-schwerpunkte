@@ -1,4 +1,4 @@
-# Rollout-Schwerpunkte 0.1.88
+# Rollout-Schwerpunkte 0.1.89
 
 Geschützte PHP-/SQLite-Webanwendung zur Planung von Schwerpunkt-Projekten,
 Rolloutobjekten und Unterstützungsleistungen durch FI, DSV und zwölf
@@ -68,7 +68,7 @@ Regionalverbände.
 ## Ablaufplanung
 
 Die Seite **Ablaufplanung** zeigt den Jahresprozess als Monatsraster: oben die
-Jahre und Monate (Startmonat und Anzahl Monate einstellbar, Vorgabe 18 Monate
+Jahre und Monate (Startmonat und Anzahl Monate einstellbar, Vorgabe 20 Monate
 ab Juli 2026), darunter eine Zeile mit den Meilensteinen und danach **je
 Prozess eine Zeile** (z. B. Rolloutprozess, Rolloutreport, Termine RO-AP). Ein
 Kästchen steht vom Monat seines Beginns bis zu seinem Ende (mindestens zwei
@@ -421,7 +421,7 @@ Regel entlang der jeweiligen Klassenreihenfolge.
 
 ## Versionierung
 
-Aktueller Stand: **0.1.88**. Die Version steht ausschließlich im obersten Eintrag
+Aktueller Stand: **0.1.89**. Die Version steht ausschließlich im obersten Eintrag
 von `CHANGELOG.md` und wird oben links angezeigt; ein Klick darauf öffnet den
 Änderungsverlauf. Die dritte Stelle wird bei jeder Auslieferung automatisch
 erhöht; die erste und zweite Stelle nur auf ausdrückliche Anweisung.

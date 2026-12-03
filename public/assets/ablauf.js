@@ -575,7 +575,7 @@
     if (!processes.length || !actors.length) { alert('Bitte mindestens einen Prozess und einen Dienstleister behalten.'); return; }
     Object.assign(plan, {
       title: f.title.value.trim(), subtitle: f.subtitle.value.trim(),
-      axis: { start: f.axis_start.value || plan.axis.start, months: Math.max(6, Math.min(36, Number(f.axis_months.value) || 18)) },
+      axis: { start: f.axis_start.value || plan.axis.start, months: Math.max(6, Math.min(36, Number(f.axis_months.value) || 20)) },
       processes, actors, hints: draft.hints.filter(h => h.title.trim() || h.text.trim()),
     });
     savePlan();

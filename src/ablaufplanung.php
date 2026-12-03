@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /*
- * Ablaufplanung: Zeitstrahl über ein Monatsraster (Standard 18 Monate) mit einer Zeile je Prozess.
+ * Ablaufplanung: Zeitstrahl über ein Monatsraster (Standard 20 Monate) mit einer Zeile je Prozess.
  *
  * - Prozesse (z. B. Rolloutprozess, Rolloutreport) bilden die Zeilen; ihre Farbe dient zugleich als Legende und
  *   als Filter (Zeilen ein-/ausblenden).
@@ -34,7 +34,7 @@ function ablauf_default_plan(): array {
     return [
         'title' => 'Rolloutprozess und Rolloutreport',
         'subtitle' => 'Vom Portfolio im Dezember 2026 bis zum Abgleich der Unterstützungsleistungen im Oktober 2027',
-        'axis' => ['start' => '2026-07', 'months' => 18],
+        'axis' => ['start' => '2026-07', 'months' => 20],
         'processes' => [
             ['id' => 'rollout', 'name' => 'Rolloutprozess', 'color' => '#ee0000'],
             ['id' => 'report', 'name' => 'Rolloutreport', 'color' => '#2c57d2'],
@@ -51,6 +51,7 @@ function ablauf_default_plan(): array {
         'hints' => [
             ['title' => 'Rolloutreport', 'text' => 'Aktualisierung im März (gemeldete Rolloutobjekte mit Klasse A–D) und im September (veröffentlichte Schwerpunkte und synchronisierte U-Leistungen).'],
             ['title' => 'Kritische Stellen', 'text' => 'Die RV wählen die Schwerpunkte (Ende Juni bis Anfang August), bevor die RO-Unterstützungsliste der FI vorliegt (August, nach APA). Die Meldung der ROO hat nur zwei Wochen Frist. Die Abfrage bei den TPL-RO und die Weitergabe an die Institute fallen teils in die Sommerferien.'],
+            ['title' => 'Abkürzungen', 'text' => 'GVOR = Geschäftsführender Vorstand des DSGV, SKB = Sparkassenboard, APA = Anwendungs- und Planungsausschuss, ROO = Rolloutobjekte, VDL = Verbunddienstleister, RV = Regionalverbände, TPL / PL = Teilprojekt- / Projektleitung, TP-RO = Teilprojekt Rollout.'],
             ['title' => 'Mehrjährige Projekte', 'text' => 'Laufende Rolloutobjekte werden in ZIP fortgeschrieben, nicht neu erfasst.'],
         ],
         'entries' => [
@@ -59,9 +60,9 @@ function ablauf_default_plan(): array {
             $step('roo-abfrage', 'rollout', ['dsgv'], 'ROO bei PL und TPL abfragen', '2027-02-01', '2027-02-05', 'Anfang Feb.', ['durch das Umsetzungsmanagement', 'Hinweis: FI und DSV benötigen die Angaben u. a. für ihre Rolloutplanung'], [['roo-meldung', 'Abfrage der ROO namentlich mit bankfachlicher Klasse A–D']]),
             $step('roo-meldung', 'rollout', ['tpl'], 'ROO melden über ZIP', '2027-02-01', '2027-02-15', 'Feb., Frist 2 Wochen', ['Eintragung bzw. Aktualisierung in ZIP'], [['roo-fi', 'ROO mit bankfachlicher RO-Klasse A–D'], ['report-maerz', 'ROO mit Klasse A–D']]),
             $milestone('roo-ok', 'rollout', 'ROO mit Klasse A–D gemeldet', '2027-02-15', 'Mitte Feb.'),
-            $step('roo-fi', 'rollout', ['dsgv'], 'Lieferung der ROO an die FI', '2027-02-22', '2027-02-26', 'Ende Feb.', [], [['fi-planung', 'ROO mit bankfachlicher RO-Klasse']]),
+            $step('roo-fi', 'rollout', ['dsgv'], 'Lieferung der ROO an FI und DSV', '2027-02-22', '2027-02-26', 'Ende Feb.', [], [['fi-planung', 'ROO mit bankfachlicher RO-Klasse']]),
             $step('report-maerz', 'report', ['dsgv'], 'Aktualisierung des Rolloutreports', '2027-03-01', '2027-03-19', 'März', ['Stand: gemeldete ROO mit Klasse A–D']),
-            $step('fi-planung', 'rollout', ['fi'], 'Planung der RO-Unterstützung', '2027-03-01', '2027-06-18', 'März–Juni', [], [], ['Planung der RO-Unterstützung']),
+            $step('fi-planung', 'rollout', ['fi', 'dsv'], 'Planung der RO-Unterstützung', '2027-03-01', '2027-06-18', 'März–Juni', [], [], ['Planung der RO-Unterstützung']),
             $step('vdl-klassen', 'rollout', ['fi'], 'Versand der RO-Klassen VDL an den DSGV', '2027-06-21', '2027-06-30', 'Ende Juni', ['nach der Juni-SKB'], [['sp-abfrage', 'RO-Klassen VDL je ROO']]),
             $step('sp-abfrage', 'rollout', ['dsgv'], 'Abfrage der RO-Schwerpunkte bei den RV', '2027-06-28', '2027-07-02', 'Ende Juni', [], [['sp-meldung', 'gesamte Liste der ROO mit RO-Klasse bankfachlich und VDL']]),
             $step('sp-meldung', 'rollout', ['rv'], 'RO-Schwerpunkte melden', '2027-06-28', '2027-08-06', 'Ende Juni–Anfang Aug.', [], [['sp-veroeff', 'gemeldete RO-Schwerpunkte']]),
@@ -161,7 +162,7 @@ function ablauf_normalize(array $raw): array {
     }
     $axisStart = (string)($raw['axis']['start'] ?? '');
     if (!preg_match('/^(\d{4})-(0[1-9]|1[0-2])$/', $axisStart)) $axisStart = '';
-    $months = (int)($raw['axis']['months'] ?? 18);
+    $months = (int)($raw['axis']['months'] ?? 20);
     $actorIds = array_column($actors, 'id');
     $processIds = array_column($processes, 'id');
     $entries = [];
